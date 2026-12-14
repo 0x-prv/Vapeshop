@@ -137,6 +137,16 @@ Sa **Admin → Settings → Footer ng website**:
 
 Kung na-run mo na ang lumang `setup.sql`, i-run ang `footer.sql` sa SQL Editor.
 
+## Puhunan, benta at kita
+
+- Sa bawat item, ilagay ang **Puhunan bawat piraso** at/o **Puhunan bawat box**. Opsyonal ito. Makikita mo agad ang kita bawat piraso o box.
+- Admin lang ang nakakakita ng puhunan. Hindi ito nababasa ng buyers.
+- Sa **Benta** tab (Ngayon / 7 araw / 30 araw / Lahat): kabuuang benta, puhunan, kita, pinakamabenta, at halaga ng natitirang stock.
+- **Kumpirmadong orders lang** ang binibilang. Itinatala ang puhunan noong pinindot mo ang Kumpirmado, kaya hindi nagbabago ang lumang kita kahit palitan mo ang puhunan.
+- Kapag walang puhunan ang item, kasama pa rin ito sa benta pero hindi sa kita.
+
+Kung na-run mo na ang lumang `setup.sql`, i-run ang `costs.sql` sa SQL Editor.
+
 ## English at Tagalog
 
 - May **EN / TL** button sa itaas ng shop, ng admin, at ng 18+ na tanong. Natatandaan ng phone ang napiling wika.

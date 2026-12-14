@@ -61,8 +61,48 @@ function renderOrders() {
         : `<button class="btn ghost" data-os="new">${t("oReopen")}</button>`}</div>
     </article>`; }).join("") : `<p class="empty">${t(ofilter === "new" ? "oEmptyNew" : "oEmpty")}</p>`;
 }
+// ---- Benta at kita (galing sa mga Kumpirmadong order)
+let period = 30;
+function renderSales() {
+  const box = $("salesBox"); if (!box) return;
+  const since = period ? (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (period - 1)); return d.getTime(); })() : 0;
+  const list = orders.filter(o => o.status === "confirmed" && new Date(o.updated_at || o.created_at).getTime() >= since);
+  let rev = 0, cost = 0, revWithCost = 0, noCost = 0, pcs = 0, bxs = 0;
+  const top = new Map();
+  for (const o of list) for (const i of o.items || []) {
+    const r = i.price * i.qty, has = +i.cost > 0, c = has ? i.cost * i.qty : 0;
+    rev += r; if (has) { cost += c; revWithCost += r; } else noCost += i.qty;
+    if (i.mode === "b") bxs += i.qty; else pcs += i.qty;
+    const k = i.name + "|" + i.mode, row = top.get(k) || { name: i.name, mode: i.mode, qty: 0, rev: 0, profit: 0, noCost: 0 };
+    row.qty += i.qty; row.rev += r; if (has) row.profit += r - c; else row.noCost += i.qty; top.set(k, row);
+  }
+  const profit = revWithCost - cost, pct = revWithCost > 0 ? Math.round(profit / revWithCost * 100) : 0;
+  // Halaga ng natitirang stock ayon sa puhunan
+  let stockVal = 0, stockNoCost = 0;
+  for (const p of items) {
+    if (hasRetail(p) && p.stock > 0) { if (p.cost > 0) stockVal += p.stock * p.cost; else stockNoCost++; }
+    if (hasBox(p) && p.box_stock > 0) { if (p.box_cost > 0) stockVal += p.box_stock * p.box_cost; else stockNoCost++; }
+  }
+  const rows = [...top.values()].sort((a, b) => b.rev - a.rev).slice(0, 10);
+  box.innerHTML = `
+    <div class="kpis">
+      <div class="kpi big"><span>${t("sRevenue")}</span><b>${peso(rev)}</b><small>${t("sOrders", { n: list.length })} · ${t("sSold", { p: pcs, b: bxs })}</small></div>
+      <div class="kpi"><span>${t("sCost")}</span><b>${peso(cost)}</b></div>
+      <div class="kpi ${profit < 0 ? "neg" : "pos"}"><span>${t("sProfit")}</span><b>${peso(profit)}</b><small>${revWithCost > 0 ? t("sMargin", { n: pct }) : "—"}</small></div>
+    </div>
+    ${noCost ? `<p class="warnline">${t("sNoCost", { n: noCost })}</p>` : ""}
+    <h3 class="shead">${t("sTop")}</h3>
+    ${rows.length ? `<ul class="toplist">${rows.map(r => `<li><div><b>${esc(r.name)}</b>${r.mode === "b" ? ` <span class="tagbox">${t("boxTag")}</span>` : ""}
+        <small class="mute">${t("sQty", { n: r.qty })}</small></div>
+        <div class="num"><b>${peso(r.rev)}</b><small class="${r.noCost === r.qty ? "mute" : r.profit < 0 ? "neg" : "pos"}">${r.noCost === r.qty ? t("sNoCostShort") : t("sProfitShort", { x: peso(r.profit) })}</small></div></li>`).join("")}</ul>`
+      : `<p class="empty">${t("sEmpty")}</p>`}
+    <div class="kpi wide"><span>${t("sStockVal")}</span><b>${peso(stockVal)}</b>${stockNoCost ? `<small>${t("sStockNoCost", { n: stockNoCost })}</small>` : ""}</div>
+    <p class="mute shint">${t("sHint")}</p>`;
+}
+$("pfilt").addEventListener("change", e => { period = +e.target.value; renderSales(); });
+
 async function loadOrders() {
-  try { orders = await Store.orders(); renderOrders(); }
+  try { orders = await Store.orders(); renderOrders(); renderSales(); }
   catch (err) { $("olist").innerHTML = `<p class="empty">${t("oLoadFail")}</p>`; }
 }
 $("ofilt").addEventListener("change", e => { ofilter = e.target.value; renderOrders(); });
@@ -70,7 +110,7 @@ $("ofilt").addEventListener("change", e => { ofilter = e.target.value; renderOrd
 setInterval(() => { if (!document.hidden && !$("app").classList.contains("hide")) loadOrders(); }, 30000);
 
 async function load() {
-  try { items = await Store.products(true); render(); }
+  try { items = await Store.products(true); render(); renderSales(); }
   catch (e) { $("list").innerHTML = `<p class="empty">${esc(t("cantLoad", { e: e.message }))}</p>`; }
 }
 
@@ -106,7 +146,8 @@ function openItem(p) {
   f.description.value = p?.description || ""; f.active.checked = p ? p.active : true;
   f.sell.value = p?.sell || "retail"; f.box_price.value = p && hasBox(p) ? p.box_price : ""; f.box_stock.value = p && hasBox(p) ? p.box_stock : "";
   if (p && !hasRetail(p)) { f.price.value = ""; f.stock.value = ""; }
-  flavors = [...(p?.box_flavors || [])]; $("flvIn").value = ""; drawFlavors(); syncMode();
+  f.cost.value = p?.cost > 0 ? p.cost : ""; f.box_cost.value = p?.box_cost > 0 ? p.box_cost : "";
+  flavors = [...(p?.box_flavors || [])]; $("flvIn").value = ""; drawFlavors(); syncMode(); drawMargin();
   $("sheetT").textContent = p ? t("editItemT") : t("newItemT");
   $("delItem").classList.toggle("hide", !p); $("delItem").textContent = t("del"); delete $("delItem").dataset.sure;
   $("itemErr").textContent = ""; showPrev();
@@ -150,9 +191,9 @@ document.addEventListener("click", async e => {
   else if (b.dataset.tab) {
     tab = b.dataset.tab;
     document.querySelectorAll("[data-tab]").forEach(t => t.setAttribute("aria-pressed", t === b));
-    for (const k of ["items", "orders", "settings"]) $("tab-" + k).classList.toggle("hide", tab !== k);
+    for (const k of ["items", "orders", "sales", "settings"]) $("tab-" + k).classList.toggle("hide", tab !== k);
     $("addBtn").classList.toggle("hide", tab !== "items");
-    if (tab === "orders") loadOrders(); else if (tab === "items") load();
+    if (tab === "orders") loadOrders(); else if (tab === "items") load(); else if (tab === "sales") { loadOrders(); load(); }
   }
   else if (b.dataset.os) {
     const card = b.closest(".order"), id = card.dataset.oid, st = b.dataset.os;
@@ -188,18 +229,30 @@ $("itemForm").file.addEventListener("change", async e => {
   try { image = await resizeImage(file); showPrev(); } catch (err) { $("itemErr").textContent = err.message; }
 });
 
+// Kita bawat piraso/box habang nagta-type
+function drawMargin() {
+  const f = $("itemForm");
+  for (const [pf, cf, el, per] of [["price", "cost", "mR", "perPc"], ["box_price", "box_cost", "mB", "perBox"]]) {
+    const pr = +f[pf].value, c = +f[cf].value;
+    $(el).textContent = f[cf].value !== "" && f[pf].value !== "" ? t("marginLine", { x: peso(pr - c), per: t(per), pct: pr > 0 ? Math.round((pr - c) / pr * 100) : 0 }) : "";
+    $(el).classList.toggle("neg", pr - c < 0);
+  }
+}
+$("itemForm").addEventListener("input", e => { if (["price", "cost", "box_price", "box_cost"].includes(e.target.name)) drawMargin(); });
+
 $("itemForm").addEventListener("submit", async e => {
   e.preventDefault();
   addFlavor();
   const f = e.target, sell = f.sell.value, r = sell !== "box", bx = sell !== "retail";
   const v = { name: f.elements.name.value.trim(), category: f.category.value.trim(), sell,
     price: r ? f.price.value : 0, stock: r ? f.stock.value : 0,
-    box_price: bx ? f.box_price.value : 0, box_stock: bx ? f.box_stock.value : 0, box_flavors: bx ? flavors : [] };
+    box_price: bx ? f.box_price.value : 0, box_stock: bx ? f.box_stock.value : 0, box_flavors: bx ? flavors : [],
+    cost: r ? f.cost.value : 0, box_cost: bx ? f.box_cost.value : 0 };
   const bad = x => x === "" || +x < 0;
   const err = !v.name ? t("eName") : !v.category ? t("eCat")
     : r && bad(v.price) ? t("ePrice") : r && bad(v.stock) ? t("eStock")
     : bx && bad(v.box_price) ? t("eBoxPrice") : bx && bad(v.box_stock) ? t("eBoxStock")
-    : bx && !flavors.length ? t("eFlavors") : "";
+    : bx && !flavors.length ? t("eFlavors") : +v.cost < 0 || +v.box_cost < 0 ? t("eCost") : "";
   $("itemErr").textContent = err; if (err) return;
   const btn = $("saveItem"); btn.disabled = true; btn.textContent = t("saving");
   try {
@@ -282,7 +335,7 @@ async function start() {
   } catch {}
 }
 document.addEventListener("langchange", () => {
-  render(); renderOrders(); testLink(lastMsgr); drawFlavors(); if (lockKey) $("lockedText").textContent = t(lockKey);
+  render(); renderOrders(); renderSales(); drawMargin(); testLink(lastMsgr); drawFlavors(); if (lockKey) $("lockedText").textContent = t(lockKey);
   if ($("sheet").classList.contains("on")) { $("sheetT").textContent = editing ? t("editItemT") : t("newItemT"); if (!$("delItem").dataset.sure) $("delItem").textContent = t("del"); }
 });
 // Walang makikita sa admin hangga't hindi napapatunayang admin

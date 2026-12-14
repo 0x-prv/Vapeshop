@@ -41,20 +41,32 @@
       if (!live) return demoProducts().filter(p => includeHidden || p.active).map(norm);
       let q = sb.from("products").select("*").order("created_at", { ascending: false });
       if (!includeHidden) q = q.eq("active", true);
-      const { data, error } = await q; err(error); return (data || []).map(norm);
+      const { data, error } = await q; err(error);
+      const list = (data || []).map(norm);
+      // Admin: isama ang puhunan (hiwalay na table, admin lang ang nakakabasa)
+      if (includeHidden) {
+        const { data: costs } = await sb.from("product_costs").select("*");
+        const m = new Map((costs || []).map(c => [c.product_id, c]));
+        for (const p of list) { const c = m.get(p.id); p.cost = c ? +c.cost : 0; p.box_cost = c ? +c.box_cost : 0; }
+      }
+      return list;
     },
     async saveProduct(p) {
       const sell = ["retail", "box", "both"].includes(p.sell) ? p.sell : "retail";
       const row = { name: p.name, category: p.category, price: +p.price || 0, stock: Math.max(0, parseInt(p.stock) || 0), description: p.description || "", image: p.image || "", active: !!p.active,
         sell, box_price: +p.box_price || 0, box_stock: Math.max(0, parseInt(p.box_stock) || 0), box_flavors: (p.box_flavors || []).map(String).filter(Boolean).slice(0, BOX_QTY) };
+      const cost = Math.max(0, +p.cost || 0), box_cost = Math.max(0, +p.box_cost || 0);
       if (!live) {
         const all = demoProducts();
-        if (p.id) Object.assign(all.find(x => x.id === p.id), row);
-        else all.unshift({ ...row, id: "d" + Date.now(), created_at: new Date().toISOString() });
+        if (p.id) Object.assign(all.find(x => x.id === p.id), row, { cost, box_cost });
+        else all.unshift({ ...row, cost, box_cost, id: "d" + Date.now(), created_at: new Date().toISOString() });
         ls.set("vs_products", all); return;
       }
-      const { error } = p.id ? await sb.from("products").update(row).eq("id", p.id) : await sb.from("products").insert(row);
-      err(error);
+      let id = p.id;
+      if (id) { const { error } = await sb.from("products").update(row).eq("id", id); err(error); }
+      else { const { data, error } = await sb.from("products").insert(row).select("id").single(); err(error); id = data.id; }
+      const { error: ce } = await sb.from("product_costs").upsert({ product_id: id, cost, box_cost, updated_at: new Date().toISOString() });
+      err(ce);
     },
     // field: "stock" (piraso) o "box_stock" (box)
     async setStock(id, field, value) {
@@ -90,14 +102,14 @@
           out.push({ id: p.id, name: p.name, mode: m, qty: it.qty, price: m === "b" ? p.box_price : p.price, flavors: m === "b" ? (p.box_flavors || []) : [] });
         }
         const all = ls.get("vs_orders", []);
-        all.unshift({ id: "o" + Date.now(), code, status: "new", customer, items: out, total: out.reduce((a, i) => a + i.price * i.qty, 0), created_at: new Date().toISOString() });
-        ls.set("vs_orders", all.slice(0, 300)); return code;
+        all.unshift({ id: "o" + Date.now() + Math.random().toString(36).slice(2, 6), code, status: "new", customer, items: out, total: out.reduce((a, i) => a + i.price * i.qty, 0), created_at: new Date().toISOString() });
+        ls.set("vs_orders", all.slice(0, 2000)); return code;
       }
       const { data, error } = await sb.rpc("place_order", { p_code: code, p_customer: customer, p_items: items }); err(error); return data;
     },
     async orders() {
       if (!live) return ls.get("vs_orders", []);
-      const { data, error } = await sb.from("orders").select("*").order("created_at", { ascending: false }).limit(300); err(error); return data || [];
+      const { data, error } = await sb.from("orders").select("*").order("created_at", { ascending: false }).limit(2000); err(error); return data || [];
     },
     // new → confirmed: bawas stock. confirmed → cancelled/new: ibalik ang stock.
     async setOrderStatus(id, status) {
@@ -109,7 +121,11 @@
           for (const it of o.items) { const p = prods.find(x => x.id === it.id); if (!p) continue; const f = it.mode === "b" ? "box_stock" : "stock"; p[f] = Math.max(0, (p[f] | 0) + sign * it.qty); }
           ls.set("vs_products", prods);
         }
-        o.status = status; ls.set("vs_orders", all); return;
+        if (status === "confirmed") {
+          const prods = demoProducts();
+          o.items = o.items.map(it => { const p = prods.find(x => x.id === it.id); return { ...it, cost: p ? (it.mode === "b" ? p.box_cost : p.cost) ?? null : null }; });
+        }
+        o.status = status; o.updated_at = new Date().toISOString(); ls.set("vs_orders", all); return;
       }
       const { error } = await sb.rpc("set_order_status", { p_id: id, p_status: status }); err(error);
     },

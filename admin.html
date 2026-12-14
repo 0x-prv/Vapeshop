@@ -34,7 +34,7 @@
 
   <div id="app" class="hide">
     <div class="demo hide" id="demoNote" style="margin:12px 0 0" data-i18n="demoAdmin"></div>
-    <nav class="tabs"><button aria-pressed="true" data-tab="items" data-i18n="tabItems"></button><button aria-pressed="false" data-tab="orders"><span data-i18n="tabOrders"></span><em class="badge hide" id="newCount">0</em></button><button aria-pressed="false" data-tab="settings" data-i18n="tabSettings"></button></nav>
+    <nav class="tabs"><button aria-pressed="true" data-tab="items" data-i18n="tabItems"></button><button aria-pressed="false" data-tab="orders"><span data-i18n="tabOrders"></span><em class="badge hide" id="newCount">0</em></button><button aria-pressed="false" data-tab="sales" data-i18n="tabSales"></button><button aria-pressed="false" data-tab="settings" data-i18n="tabSettings"></button></nav>
 
     <section id="tab-items">
       <form class="msgr" id="msgrForm" novalidate>
@@ -64,6 +64,16 @@
       </div>
       <p class="mute ohint" data-i18n="oHint"></p>
       <div id="olist"><p class="empty" data-i18n="loadingShort"></p></div>
+    </section>
+
+    <section id="tab-sales" class="hide">
+      <div class="ofilt" id="pfilt" role="radiogroup">
+        <label><input type="radio" name="pf" value="1"><span data-i18n="pToday"></span></label>
+        <label><input type="radio" name="pf" value="7"><span data-i18n="p7"></span></label>
+        <label><input type="radio" name="pf" value="30" checked><span data-i18n="p30"></span></label>
+        <label><input type="radio" name="pf" value="0"><span data-i18n="pAll"></span></label>
+      </div>
+      <div class="sales" id="salesBox"><p class="empty" data-i18n="loadingShort"></p></div>
     </section>
 
     <section id="tab-settings" class="hide">
@@ -114,6 +124,8 @@
         <div class="two">
           <label><span data-i18n="pricePc"></span><input name="price" type="number" inputmode="decimal" min="0" step="any"></label>
           <label><span data-i18n="stockPcs"></span><input name="stock" type="number" inputmode="numeric" min="0" step="1"></label>
+          <label><span data-i18n="costPc"></span><input name="cost" type="number" inputmode="decimal" min="0" step="any" data-i18n-ph="optionalPh"></label>
+          <p class="margin" id="mR"></p>
         </div>
       </fieldset>
       <fieldset class="mode" id="boxF">
@@ -121,6 +133,8 @@
         <div class="two">
           <label><span data-i18n="priceBox"></span><input name="box_price" type="number" inputmode="decimal" min="0" step="any"></label>
           <label><span data-i18n="stockBox"></span><input name="box_stock" type="number" inputmode="numeric" min="0" step="1"></label>
+          <label><span data-i18n="costBox"></span><input name="box_cost" type="number" inputmode="decimal" min="0" step="any" data-i18n-ph="optionalPh"></label>
+          <p class="margin" id="mB"></p>
         </div>
         <label for="flvIn"><span data-i18n="flavors"></span> <small data-i18n="flavorsHint"></small></label>
         <div class="flv" id="flv"><input id="flvIn" enterkeyhint="enter" data-i18n-ph="flavorPh" autocomplete="off"></div>
