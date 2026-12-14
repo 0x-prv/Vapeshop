@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0f0e13">
+<meta name="robots" content="noindex">
+<title>Admin · Inventory</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="adm">
+<header class="top">
+  <h1 data-i18n="inventory">Inventory</h1>
+  <button class="lang"></button>
+  <a class="btn ghost" href="index.html" id="toShop" style="display:grid;place-items:center;text-decoration:none;min-height:40px;padding:0 16px;font-size:14px" data-i18n="seeShop"></a>
+</header>
+
+<main>
+  <div class="login hide" id="locked">
+    <h2 data-i18n="lockedTitle"></h2>
+    <p class="mute" style="margin:0" id="lockedText"></p>
+    <a class="btn wide" href="index.html" data-i18n="backToShop"></a>
+  </div>
+
+  <form class="login hide" id="loginForm" novalidate>
+    <h2 data-i18n="loginTitle"></h2>
+    <p class="mute" style="margin:0" data-i18n="loginText"></p>
+    <label><span>Email</span><input name="email" type="email" autocomplete="username" autocapitalize="none" required></label>
+    <label><span data-i18n="password"></span><input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="loginErr"></p>
+    <button class="btn wide" type="submit" data-i18n="login"></button>
+  </form>
+
+  <div id="app" class="hide">
+    <div class="demo hide" id="demoNote" style="margin:12px 0 0" data-i18n="demoAdmin"></div>
+    <nav class="tabs"><button aria-pressed="true" data-tab="items" data-i18n="tabItems"></button><button aria-pressed="false" data-tab="settings" data-i18n="tabSettings"></button></nav>
+
+    <section id="tab-items">
+      <form class="msgr" id="msgrForm" novalidate>
+        <label for="msgrIn"><span><span data-i18n="msgrInv"></span> <b class="req">*</b></span> <small data-i18n="msgrHint"></small></label>
+        <div class="inl"><input id="msgrIn" name="messenger" required aria-required="true" autocapitalize="none" autocorrect="off" placeholder="m.me/usokvape"><button class="btn" type="submit" data-i18n="save"></button></div>
+        <p class="mute" id="msgrInfo"></p>
+      </form>
+      <div class="stats">
+        <div><b id="sTotal">0</b><span data-i18n="sTotal"></span></div>
+        <div class="warn"><b id="sLow">0</b><span data-i18n="sLow"></span></div>
+        <div class="warn"><b id="sOut">0</b><span data-i18n="sOut"></span></div>
+      </div>
+      <input id="aq" type="search" style="margin-bottom:8px" data-i18n-ph="findItem" data-i18n-aria="findItem">
+      <div class="seg" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px" id="filt">
+        <label><input type="radio" name="f" value="all" checked><span data-i18n="fAll"></span></label>
+        <label><input type="radio" name="f" value="low"><span data-i18n="fLow"></span></label>
+        <label><input type="radio" name="f" value="out"><span data-i18n="fOut"></span></label>
+      </div>
+      <div id="list"><p class="empty" data-i18n="loadingShort"></p></div>
+    </section>
+
+    <section id="tab-settings" class="hide">
+      <form class="stack" id="setForm" novalidate>
+        <label><span data-i18n="shopName"></span><input name="shop_name" required></label>
+        <label><span><span data-i18n="msgrLabel"></span> <b class="req">*</b></span> <small data-i18n="msgrHint"></small><input name="messenger" required aria-required="true" autocapitalize="none" autocorrect="off" placeholder="m.me/usokvape"></label>
+        <label><span data-i18n="taglineLabel"></span> <small data-i18n="taglineHint"></small><input name="tagline"></label>
+        <label><span data-i18n="noteLabel"></span> <small data-i18n="noteHint"></small><textarea name="note"></textarea></label>
+        <p class="mute" id="setTest" style="margin:0"></p>
+        <button class="btn wide" type="submit" data-i18n="saveSettings"></button>
+        <button class="btn wide ghost hide" type="button" id="logout" data-i18n="logout"></button>
+      </form>
+    </section>
+  </div>
+</main>
+
+<button class="btn fab hide" id="addBtn" data-i18n="newItem"></button>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT">
+  <header><h2 id="sheetT"></h2><button class="x" id="closeSheet" data-i18n-aria="close">×</button></header>
+  <div class="content">
+    <form class="stack" id="itemForm" novalidate>
+      <div class="photo"><div class="t" id="prev"></div>
+        <label style="flex:1"><span><span data-i18n="photo"></span> <small data-i18n="optional"></small></span><input type="file" name="file" accept="image/*"></label></div>
+      <label><span data-i18n="itemName"></span><input name="name" required data-i18n-ph="itemNamePh"></label>
+      <label><span data-i18n="category"></span><input name="category" list="cats" required data-i18n-ph="categoryPh"><datalist id="cats"></datalist></label>
+      <div><b class="lbl" data-i18n="sellHow"></b>
+        <div class="seg three">
+          <label><input type="radio" name="sell" value="retail" checked><span data-i18n="sellRetail"></span></label>
+          <label><input type="radio" name="sell" value="box"><span data-i18n="sellBox"></span></label>
+          <label><input type="radio" name="sell" value="both"><span data-i18n="sellBoth"></span></label>
+        </div></div>
+      <fieldset class="mode" id="retailF">
+        <legend data-i18n="retailHead"></legend>
+        <div class="two">
+          <label><span data-i18n="pricePc"></span><input name="price" type="number" inputmode="decimal" min="0" step="any"></label>
+          <label><span data-i18n="stockPcs"></span><input name="stock" type="number" inputmode="numeric" min="0" step="1"></label>
+        </div>
+      </fieldset>
+      <fieldset class="mode" id="boxF">
+        <legend data-i18n="boxHead"></legend>
+        <div class="two">
+          <label><span data-i18n="priceBox"></span><input name="box_price" type="number" inputmode="decimal" min="0" step="any"></label>
+          <label><span data-i18n="stockBox"></span><input name="box_stock" type="number" inputmode="numeric" min="0" step="1"></label>
+        </div>
+        <label for="flvIn"><span data-i18n="flavors"></span> <small data-i18n="flavorsHint"></small></label>
+        <div class="flv" id="flv"><input id="flvIn" enterkeyhint="enter" data-i18n-ph="flavorPh" autocomplete="off"></div>
+        <p class="split" id="flvSplit"></p>
+      </fieldset>
+      <label><span><span data-i18n="desc"></span> <small data-i18n="descHint"></small></span><textarea name="description"></textarea></label>
+      <label class="switch"><input type="checkbox" name="active" checked> <span data-i18n="showInShop"></span></label>
+      <p class="err" id="itemErr"></p>
+      <button class="btn wide" type="submit" id="saveItem" data-i18n="save"></button>
+      <button class="btn wide ghost hide" type="button" id="delItem"></button>
+    </form>
+  </div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="i18n.js"></script>
+<script src="store.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

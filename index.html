@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0f0e13">
+<title>Vape Shop</title>
+<meta name="description" content="Order online and send your order on Messenger. Mag-order online at ipadala sa Messenger.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="gate hide" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
+  <div>
+    <button class="lang gate-lang"></button>
+    <h2 id="gateT" data-i18n="gateTitle">18 pataas ka na ba?</h2>
+    <p id="gateP" data-i18n="gateText"></p>
+    <div class="row">
+      <button class="btn wide" id="gateYes" data-i18n="gateYes"></button>
+      <button class="btn wide no" id="gateNo" data-i18n="gateNo"></button>
+    </div>
+  </div>
+</div>
+
+<header class="top">
+  <h1 id="shopName">Vape Shop</h1>
+  <button class="lang"></button>
+  <button class="cartbtn" id="openCart" data-i18n-aria="openCart">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+    <span id="cartCount">0</span>
+  </button>
+</header>
+
+<section class="hero">
+  <h2 data-i18n="hero">Ano ang flavor mo ngayon?</h2>
+  <p id="tagline" data-i18n="tagline"></p>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <input id="q" type="search" data-i18n-ph="searchPh" data-i18n-aria="searchAria" enterkeyhint="search">
+  </div>
+</section>
+
+<main>
+  <div class="demo hide" id="demoNote" data-i18n="demo"></div>
+  <nav class="chips" id="chips" data-i18n-aria="cats"></nav>
+  <div class="grid" id="grid" aria-live="polite"><p class="empty" data-i18n="loading"></p></div>
+  <footer><span id="note"></span></footer>
+</main>
+
+<div class="bar hide" id="bar"><button id="barBtn"><span class="sum"><small id="barCount">0 item</small><b id="barTotal">₱0</b></span><span class="go" data-i18n="viewCart"></span></button></div>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT">
+  <header><h2 id="sheetT">Cart</h2><button class="x" id="closeSheet" data-i18n-aria="close">×</button></header>
+  <div class="content" id="sheetBody"></div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="i18n.js"></script>
+<script src="store.js"></script>
+<script src="shop.js"></script>
+</body>
+</html>

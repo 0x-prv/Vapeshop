@@ -1,0 +1,241 @@
+{
+const $ = id => document.getElementById(id);
+const ALL = "*";
+let products = [], settings = {}, cat = ALL, query = "", loaded = false;
+let cart = (() => { try { return JSON.parse(localStorage.getItem("vs_cart")) || {}; } catch { return {}; } })();
+let info = (() => { try { return JSON.parse(localStorage.getItem("vs_info")) || {}; } catch { return {}; } })();
+const saveCart = () => { try { localStorage.setItem("vs_cart", JSON.stringify(cart)); } catch {} };
+
+// ---- Age gate
+const gateOk = (() => { try { return localStorage.getItem("vs_18") === "1"; } catch { return false; } })();
+if (!gateOk) $("gate").classList.remove("hide");
+$("gateYes").onclick = () => { try { localStorage.setItem("vs_18", "1"); } catch {} $("gate").classList.add("hide"); };
+$("gateNo").onclick = () => { $("gateP").dataset.i18n = "gateDenied"; $("gateP").textContent = t("gateDenied"); $("gateYes").remove(); $("gateNo").remove(); };
+
+const toast = s => { const el = $("toast"); el.textContent = s; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 1600); };
+const PLUS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
+const canOrder = () => validMsgr(messengerId(settings.messenger));
+const byId = id => products.find(p => p.id === id);
+
+// ---- Render products
+function renderChips() {
+  const cats = [ALL, ...new Set(products.map(p => p.category))];
+  $("chips").innerHTML = cats.map(c => `<button class="chip" aria-pressed="${c === cat}" data-c="${esc(c)}">${c === ALL ? t("all") : esc(c)}</button>`).join("");
+}
+// Retail (r) o box (b). Ang cart key ay "id|r" o "id|b".
+const keyOf = (id, mode) => id + "|" + mode;
+const parseKey = k => { const [id, mode] = k.split("|"); return { id, mode: mode === "b" ? "b" : "r" }; };
+function stockText(p, mode) {
+  if (!canBuy(p)) return `<span class="stock low">${t("out")}</span>`;
+  const m = mode || (hasRetail(p) && p.stock > 0 ? "r" : "b");
+  const n = availOf(p, m);
+  if (n <= 0) return `<span class="stock low">${t("out")}</span>`;
+  if (m === "r" && n <= 5) return `<span class="stock low">${t("left", { n })}</span>`;
+  if (m === "b" && n <= 2) return `<span class="stock low">${t("boxesLeft", { n })}</span>`;
+  return `<span class="stock">${t("inStock")}</span>`;
+}
+function priceHtml(p) {
+  if (!hasRetail(p)) return `<span class="price">${peso(p.box_price)}<small> ${t("perBox")}</small></span>`;
+  return `<span class="price">${peso(p.price)}</span>`;
+}
+function renderGrid() {
+  const q = query.toLowerCase();
+  const list = products.filter(p => (cat === ALL || p.category === cat) && (!q || (p.name + " " + p.category + " " + p.description + " " + p.box_flavors.join(" ")).toLowerCase().includes(q)));
+  $("grid").innerHTML = list.length ? list.map(p => {
+    const ok = canBuy(p), both = hasRetail(p) && hasBox(p);
+    // Kapag pareho (retail at box), bubuksan ang detalye para pumili
+    const only = !both ? (hasBox(p) && !hasRetail(p) ? "b" : "r") : null;
+    return `
+    <article class="card ${ok ? "" : "out"}">
+      <button class="pic" data-view="${esc(p.id)}" aria-label="${esc(t("view", { x: p.name }))}">${thumb(p)}${hasBox(p) ? `<span class="boxbadge">${t("boxTag")}</span>` : ""}</button>
+      <div class="body">
+        <span class="cat">${esc(p.category)}</span>
+        <h3>${esc(p.name)}</h3>
+        ${stockText(p)}
+        ${both ? `<span class="boxp">${t("alsoBox", { x: peso(p.box_price) })}</span>` : ""}
+        <div class="row">${priceHtml(p)}
+          ${!ok ? `<button class="add" disabled>${t("out")}</button>`
+            : both ? `<button class="add" data-view="${esc(p.id)}" aria-label="${esc(t("addAria", { x: p.name }))}">${PLUS}</button>`
+            : `<button class="add" data-add="${esc(p.id)}" data-mode="${only}" aria-label="${esc(t("addAria", { x: p.name }))}">${PLUS}</button>`}</div>
+      </div>
+    </article>`; }).join("") : `<p class="empty">${products.length ? t("noMatch") : t("noProducts")}</p>`;
+}
+
+// ---- Cart
+function cartLines() {
+  return Object.entries(cart).map(([k, qty]) => { const { id, mode } = parseKey(k); return { k, p: byId(id), mode, qty }; })
+    .filter(l => l.p && l.p.active && (l.mode === "b" ? hasBox(l.p) : hasRetail(l.p)));
+}
+function cleanCart() {
+  const next = {};
+  for (const k in cart) {
+    const { id, mode } = parseKey(k), p = byId(id); if (!p) continue;
+    const n = Math.min(cart[k], availOf(p, mode)); if (n > 0) next[keyOf(id, mode)] = n;
+  }
+  cart = next; saveCart();
+}
+const lineTotal = l => l.qty * priceOf(l.p, l.mode);
+function updateBar() {
+  const lines = cartLines(), n = lines.reduce((a, l) => a + l.qty, 0), tot = lines.reduce((a, l) => a + lineTotal(l), 0);
+  $("cartCount").textContent = n;
+  $("barCount").textContent = n + " " + (n === 1 ? t("item") : t("items"));
+  $("barTotal").textContent = peso(tot);
+  $("bar").classList.toggle("hide", n === 0);
+  return tot;
+}
+function add(id, mode = "r", n = 1) {
+  const p = byId(id); if (!p) return;
+  const k = keyOf(id, mode), now = cart[k] || 0, max = availOf(p, mode);
+  if (now + n > max) { toast(mode === "b" ? t("boxesLeft", { n: max }) : t("onlyStock", { n: max })); return; }
+  cart[k] = now + n; if (cart[k] <= 0) delete cart[k];
+  saveCart(); updateBar();
+  if (n > 0) { const c = $("openCart"); c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump"); }
+  if (n > 0 && !$("sheet").classList.contains("on")) toast(t("added"));
+}
+
+// ---- Sheet
+let view = "", viewArg = null, lastOrder = null, pick = "r";
+function openSheet(v, arg) { view = v; draw(arg); $("sheet").classList.add("on"); $("scrim").classList.add("on"); }
+function closeSheet() { $("sheet").classList.remove("on"); $("scrim").classList.remove("on"); }
+function radio(name, value, label, checked) {
+  return `<label><input type="radio" name="${name}" value="${value}" ${checked ? "checked" : ""}><span>${label}</span></label>`;
+}
+function draw(arg) {
+  if (arg !== undefined) viewArg = arg;
+  const body = $("sheetBody"), T = $("sheetT");
+  if (view === "detail") {
+    const p = byId(viewArg); T.textContent = p.name;
+    const both = hasRetail(p) && hasBox(p);
+    if (!both) pick = hasBox(p) ? "b" : "r";
+    else if (availOf(p, pick) <= 0 && availOf(p, pick === "r" ? "b" : "r") > 0) pick = pick === "r" ? "b" : "r";
+    const n = availOf(p, pick);
+    body.innerHTML = `<div class="detail"><div class="big">${thumb(p)}</div>
+      <span class="cat">${esc(p.category)}</span>
+      ${both ? `<b class="lbl">${t("chooseHow")}</b><div class="seg pickm">
+        <button type="button" data-mode-pick="r" aria-pressed="${pick === "r"}"><span>${t("buyRetail")}</span><b>${peso(p.price)}</b></button>
+        <button type="button" data-mode-pick="b" aria-pressed="${pick === "b"}"><span>${t("buyBox")}</span><b>${peso(p.box_price)}</b></button></div>` : ""}
+      <p class="dp">${peso(priceOf(p, pick))}${pick === "b" ? `<small> ${t("perBox")}</small>` : ""}</p>${stockText(p, pick)}
+      ${pick === "b" && p.box_flavors.length ? `<div class="boxin"><b>${t("boxContents")}</b><ul>${boxSplit(p.box_flavors).map(([f, c]) => `<li><span>${esc(f)}</span><b>×${c}</b></li>`).join("")}</ul></div>` : ""}
+      <p>${esc(p.description || "")}</p>
+      <button class="btn wide" data-add="${esc(p.id)}" data-mode="${pick}" ${n <= 0 ? "disabled" : ""}>${n <= 0 ? t("out") : t("addToCart")}</button></div>`;
+  } else if (view === "cart") {
+    T.textContent = t("cart");
+    const lines = cartLines(), tot = updateBar();
+    body.innerHTML = lines.length ? lines.map(({ k, p, mode, qty }) => `
+      <div class="line"><div class="t">${thumb(p)}</div>
+        <div><b>${esc(p.name)}</b>${mode === "b" ? `<span class="tagbox">${t("boxTag")}</span>` : ""}
+          <span class="mute">${peso(priceOf(p, mode))} × ${qty}</span>
+          ${mode === "b" && p.box_flavors.length ? `<span class="fl">${esc(splitText(p.box_flavors))}</span>` : ""}</div>
+        <div class="qty"><button data-inc="${esc(k)}" data-n="-1" aria-label="${t("less")}">−</button><span>${qty}</span><button data-inc="${esc(k)}" data-n="1" aria-label="${t("more")}">+</button></div>
+      </div>`).join("") + `<div class="total"><span>${t("total")}</span><span>${peso(tot)}</span></div>
+      ${canOrder() ? `<button class="btn wide" id="toCheckout">${t("checkout")}</button>` : `<p class="err">${t("notAccepting")}</p>`}`
+      : `<p class="empty">${t("emptyCart")}</p><button class="btn wide" id="shopMore">${t("shop")}</button>`;
+  } else if (view === "checkout") {
+    T.textContent = t("orderDetails");
+    // Itabi ang na-type na bago i-redraw (hal. pagpalit ng wika)
+    const old = $("coForm"); if (old) info = { ...info, ...Object.fromEntries(new FormData(old)) };
+    body.innerHTML = `<form class="stack" id="coForm" novalidate>
+      <label><span>${t("name")}</span><input name="name" autocomplete="name" required value="${esc(info.name || "")}"></label>
+      <label><span>${t("mobile")}</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xx xxx xxxx" required value="${esc(info.phone || "")}"></label>
+      <div><b class="lbl">${t("howGet")}</b><div class="seg">
+        ${radio("mode", "Delivery", t("delivery"), info.mode !== "Pick-up")}${radio("mode", "Pick-up", t("pickup"), info.mode === "Pick-up")}</div></div>
+      <label id="addrWrap"><span>${t("address")}</span><textarea name="address" autocomplete="street-address" placeholder="${t("addressPh")}">${esc(info.address || "")}</textarea></label>
+      <div><b class="lbl">${t("payment")}</b><div class="seg">
+        ${radio("pay", "Cash", t("cash"), info.pay !== "GCash")}${radio("pay", "GCash", "GCash", info.pay === "GCash")}</div></div>
+      <label><span>${t("notes")} <small>${t("optional")}</small></span><input name="notes" placeholder="${t("notesPh")}" value="${esc(info.notes || "")}"></label>
+      <p class="err" id="coErr"></p>
+      <button class="btn wide" type="submit">${t("sendMsgr")}</button>
+      <button class="btn wide ghost" type="button" id="backCart">${t("backCart")}</button></form>`;
+    const f = $("coForm"), sync = () => $("addrWrap").classList.toggle("hide", f.mode.value === "Pick-up");
+    f.addEventListener("change", sync); sync();
+  } else if (view === "send") {
+    T.textContent = t("oneStep");
+    const mid = messengerId(settings.messenger);
+    body.innerHTML = `<ol class="steps"><li>${t("step1")}</li><li>${t("step2")}</li><li>${t("step3")}</li></ol>
+      <pre class="msg" id="msgText"></pre>
+      ${mid ? `<a class="btn wide" id="goMsgr" target="_blank" rel="noopener" href="${msgrLink(mid, viewArg)}">${t("openMsgr")}</a>`
+            : `<p class="err">${t("noMsgr")}</p>`}
+      <button class="btn wide ghost" id="copyAgain" style="margin-top:10px">${t("copyOrder")}</button>`;
+    $("msgText").textContent = viewArg;
+  }
+}
+
+function buildMessage(f) {
+  const lines = cartLines(), tot = lines.reduce((a, l) => a + lineTotal(l), 0);
+  return [t("mHi", { shop: settings.shop_name }), "",
+    ...lines.flatMap(l => l.mode === "b"
+      ? [`• ${l.qty} × ${l.p.name} — ${t("mBox")} — ${peso(lineTotal(l))}`, ...(l.p.box_flavors.length ? [`   ${t("mFlavors")}: ${splitText(l.p.box_flavors)}`] : [])]
+      : [`• ${l.qty} × ${l.p.name} — ${peso(lineTotal(l))}`]), "",
+    `TOTAL: ${peso(tot)}`, "",
+    `${t("mName")}: ${f.name}`, `Mobile: ${f.phone}`, `${t("mGet")}: ${f.mode === "Pick-up" ? t("pickup") : t("delivery")}`,
+    ...(f.mode === "Delivery" ? [`${t("address")}: ${f.address}`] : []),
+    `${t("mPay")}: ${f.pay === "GCash" ? "GCash" : t("cash")}`, ...(f.notes ? [`${t("notes")}: ${f.notes}`] : [])].join("\n");
+}
+const msgrLink = (mid, text) => `https://m.me/${encodeURIComponent(mid)}?text=${encodeURIComponent(text)}`;
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}
+
+// ---- Events
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button,a"); if (!b) return;
+  if (b.dataset.modePick) { pick = b.dataset.modePick; draw(); }
+  else if (b.dataset.add) { add(b.dataset.add, b.dataset.mode || "r"); if (view === "detail" && $("sheet").classList.contains("on")) closeSheet(); }
+  else if (b.dataset.view) { pick = "r"; openSheet("detail", b.dataset.view); }
+  else if (b.dataset.inc) { const { id, mode } = parseKey(b.dataset.inc); add(id, mode, +b.dataset.n); draw(); }
+  else if (b.dataset.c) { cat = b.dataset.c; renderChips(); renderGrid(); }
+  else if (b.id === "openCart" || b.id === "barBtn") openSheet("cart");
+  else if (b.id === "closeSheet" || b.id === "shopMore") closeSheet();
+  else if (b.id === "toCheckout" && canOrder()) { view = "checkout"; draw(); }
+  else if (b.id === "backCart") { view = "cart"; draw(); }
+  else if (b.id === "copyAgain") { toast(await copy($("msgText").textContent) ? t("copied") : t("holdCopy")); }
+  else if (b.id === "goMsgr") { cart = {}; saveCart(); updateBar(); }
+});
+$("scrim").onclick = closeSheet;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+$("q").addEventListener("input", e => { query = e.target.value.trim(); renderGrid(); });
+document.addEventListener("submit", async e => {
+  if (e.target.id !== "coForm") return;
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target)); for (const k in f) f[k] = String(f[k]).trim();
+  const err = !f.name ? t("errName") : !/^(\+?63|0)9\d{2}[\s-]?\d{3}[\s-]?\d{4}$/.test(f.phone) ? t("errPhone") : f.mode === "Delivery" && !f.address ? t("errAddr") : "";
+  $("coErr").textContent = err; if (err) return;
+  if (!canOrder()) { $("coErr").textContent = t("notAccepting"); return; }
+  info = f; lastOrder = f; try { localStorage.setItem("vs_info", JSON.stringify({ ...f, notes: "" })); } catch {}
+  const msg = buildMessage(f);
+  await copy(msg); // reserba: kung hindi lumabas ang text sa Messenger, paste na lang
+  view = "send"; draw(msg);
+  const mid = messengerId(settings.messenger);
+  {
+    // Diretso sa Messenger ng shop, naka-type na ang order. Send na lang ang pipindutin ng buyer.
+    cart = {}; saveCart(); updateBar();
+    location.href = msgrLink(mid, msg);
+  }
+});
+
+// Pagpalit ng wika: i-render ulit ang lahat ng galing sa script
+function applySettings() {
+  $("shopName").textContent = settings.shop_name; document.title = settings.shop_name;
+  if (settings.tagline) { delete $("tagline").dataset.i18n; $("tagline").textContent = settings.tagline; }
+  $("note").textContent = settings.note || t("note18");
+}
+document.addEventListener("langchange", () => {
+  if (!loaded) return;
+  applySettings(); renderChips(); renderGrid(); updateBar();
+  if (!$("sheet").classList.contains("on")) return;
+  if (view === "send" && lastOrder) viewArg = buildMessage(lastOrder);
+  draw();
+});
+
+// ---- Load
+(async () => {
+  if (!Store.live) $("demoNote").classList.remove("hide");
+  try {
+    [products, settings] = await Promise.all([Store.products(false), Store.settings()]);
+  } catch (err) {
+    $("grid").innerHTML = `<p class="empty">${t("loadFail")}</p>`; return;
+  }
+  loaded = true;
+  applySettings(); cleanCart(); renderChips(); renderGrid(); updateBar();
+})();
+}

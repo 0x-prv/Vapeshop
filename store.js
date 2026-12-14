@@ -1,0 +1,136 @@
+// Data layer: Supabase kapag may config, kung wala ay demo (localStorage)
+(() => {
+  const C = window.SHOP_CONFIG || {};
+  const BOX_QTY = 10; // laman ng isang box
+  window.BOX_QTY = BOX_QTY;
+  const live = !!(C.supabaseUrl && C.supabaseKey && window.supabase);
+  const sb = live ? window.supabase.createClient(C.supabaseUrl, C.supabaseKey) : null;
+
+  const SEED = [
+    ["Mango Ice 30ml", "E-liquid", 350, 12, "Matamis na mangga na may lamig. 30ml, 50mg salt nic."],
+    ["Grape Frost 30ml", "E-liquid", 350, 3, "Ubas na may menthol. 30ml, 35mg salt nic."],
+    ["Lychee 6000 Puffs", "Disposable", 450, 20, "Disposable, rechargeable, 6000 puffs.", { sell: "both", box_price: 4200, box_stock: 4, box_flavors: ["Lychee", "Mango Ice", "Grape", "Strawberry"] }],
+    ["Disposable 6000 Assorted", "Disposable", 0, 0, "Box ng 10 disposable, halo-halong flavor.", { sell: "box", box_price: 3900, box_stock: 2, box_flavors: ["Blue Razz", "Watermelon", "Mint"] }],
+    ["Strawberry Milk 6000", "Disposable", 450, 0, "Creamy na strawberry. 6000 puffs."],
+    ["Mini Pod Kit", "Device", 990, 5, "Magaan na pod kit, 800mAh, type-C charging."],
+    ["Replacement Pod 2pcs", "Pods", 220, 15, "Pang-Mini Pod Kit, 0.8Ω, 2 piraso bawat pack."],
+    ["Tobacco Classic 30ml", "E-liquid", 320, 8, "Klasikong tobacco na lasa. 30ml."],
+    ["Lanyard at Case", "Accessories", 150, 25, "Pang-sabit at protective case para sa pod."]
+  ];
+  const DEF_SET = { shop_name: "Usok Vape Shop", messenger: "", tagline: "", note: "" };
+
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+  const demoProducts = () => {
+    let p = ls.get("vs_products", null);
+    if (!p) {
+      p = SEED.map((s, i) => ({ id: "d" + i, name: s[0], category: s[1], price: s[2], stock: s[3], description: s[4], image: "", active: true, sell: "retail", box_price: 0, box_stock: 0, box_flavors: [], ...(s[5] || {}), created_at: new Date(Date.now() - i * 1000).toISOString() }));
+      ls.set("vs_products", p);
+    }
+    return p;
+  };
+  const err = e => { if (e) throw new Error(e.message || String(e)); };
+  // Para sa lumang rows na wala pang box fields
+  const norm = p => ({ ...p, sell: p.sell || "retail", box_price: +p.box_price || 0, box_stock: p.box_stock | 0, box_flavors: Array.isArray(p.box_flavors) ? p.box_flavors : [] });
+
+  window.Store = {
+    live,
+    async products(includeHidden) {
+      if (!live) return demoProducts().filter(p => includeHidden || p.active).map(norm);
+      let q = sb.from("products").select("*").order("created_at", { ascending: false });
+      if (!includeHidden) q = q.eq("active", true);
+      const { data, error } = await q; err(error); return (data || []).map(norm);
+    },
+    async saveProduct(p) {
+      const sell = ["retail", "box", "both"].includes(p.sell) ? p.sell : "retail";
+      const row = { name: p.name, category: p.category, price: +p.price || 0, stock: Math.max(0, parseInt(p.stock) || 0), description: p.description || "", image: p.image || "", active: !!p.active,
+        sell, box_price: +p.box_price || 0, box_stock: Math.max(0, parseInt(p.box_stock) || 0), box_flavors: (p.box_flavors || []).map(String).filter(Boolean).slice(0, BOX_QTY) };
+      if (!live) {
+        const all = demoProducts();
+        if (p.id) Object.assign(all.find(x => x.id === p.id), row);
+        else all.unshift({ ...row, id: "d" + Date.now(), created_at: new Date().toISOString() });
+        ls.set("vs_products", all); return;
+      }
+      const { error } = p.id ? await sb.from("products").update(row).eq("id", p.id) : await sb.from("products").insert(row);
+      err(error);
+    },
+    // field: "stock" (piraso) o "box_stock" (box)
+    async setStock(id, field, value) {
+      if (!["stock", "box_stock"].includes(field)) throw new Error("bad field");
+      value = Math.max(0, value);
+      if (!live) { const all = demoProducts(); all.find(x => x.id === id)[field] = value; ls.set("vs_products", all); return; }
+      const { error } = await sb.from("products").update({ [field]: value }).eq("id", id); err(error);
+    },
+    async deleteProduct(id) {
+      if (!live) { ls.set("vs_products", demoProducts().filter(x => x.id !== id)); return; }
+      const { error } = await sb.from("products").delete().eq("id", id); err(error);
+    },
+    async settings() {
+      if (!live) return { ...DEF_SET, ...ls.get("vs_settings", {}) };
+      const { data, error } = await sb.from("settings").select("*").eq("id", 1).maybeSingle(); err(error);
+      return { ...DEF_SET, ...(data || {}) };
+    },
+    async saveSettings(s) {
+      const row = { shop_name: s.shop_name, messenger: s.messenger, tagline: s.tagline, note: s.note };
+      if (!live) { ls.set("vs_settings", row); return; }
+      const { error } = await sb.from("settings").upsert({ id: 1, ...row }); err(error);
+    },
+    async session() {
+      if (!live) return { demo: true };
+      const { data } = await sb.auth.getSession(); return data.session;
+    },
+    // Demo mode (walang Supabase): bukas lang ang admin sa sariling computer (localhost o file),
+    // para hindi ito magamit ng buyer kapag na-upload na ang site.
+    demoAdminAllowed() {
+      return !live && (location.protocol === "file:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname));
+    },
+    // Totoong admin lang: kailangang nasa "admins" table ng Supabase ang account
+    async isAdmin() {
+      if (!live) return this.demoAdminAllowed();
+      const { data: u } = await sb.auth.getUser(); if (!u?.user) return false;
+      const { data, error } = await sb.from("admins").select("user_id").eq("user_id", u.user.id).maybeSingle();
+      return !error && !!data;
+    },
+    async login(email, password) {
+      const { error } = await sb.auth.signInWithPassword({ email, password }); err(error);
+    },
+    async logout() { if (live) await sb.auth.signOut(); }
+  };
+
+  // Retail / per box helpers
+  window.hasRetail = p => p.sell !== "box";
+  window.hasBox = p => p.sell === "box" || p.sell === "both";
+  window.availOf = (p, mode) => mode === "b" ? (hasBox(p) ? p.box_stock : 0) : (hasRetail(p) ? p.stock : 0);
+  window.priceOf = (p, mode) => mode === "b" ? p.box_price : p.price;
+  window.canBuy = p => availOf(p, "r") > 0 || availOf(p, "b") > 0;
+  // Laging balance: hinahati nang pantay ang 10 pcs sa mga flavor (hal. 3 flavors → 4, 3, 3)
+  window.boxSplit = flavors => {
+    const n = flavors.length; if (!n) return [];
+    return flavors.map((f, i) => [f, Math.floor(BOX_QTY / n) + (i < BOX_QTY % n ? 1 : 0)]).filter(([, c]) => c > 0);
+  };
+  window.splitText = flavors => boxSplit(flavors).map(([f, c]) => `${f} ×${c}`).join(", ");
+
+  // Shared helpers
+  window.esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  window.peso = n => "₱" + Number(n || 0).toLocaleString("en-PH", { maximumFractionDigits: 2 });
+  window.messengerId = v => {
+    v = String(v || "").trim();
+    const pid = v.match(/profile\.php\?id=(\d+)/i); if (pid) return pid[1];
+    return v.replace(/^https?:\/\//i, "").replace(/^(www\.|m\.)?(m\.me|facebook\.com|fb\.com|messenger\.com\/t)\//i, "").replace(/[/?#].*$/, "").replace(/^@/, "");
+  };
+  // Username ng Page/account: letra, numero, tuldok (hal. usokvape, usok.vape.ph, 1000123456789)
+  window.validMsgr = m => /^[A-Za-z0-9.]{3,50}$/.test(m || "");
+  // Kapag walang sariling litrato: default na larawan ayon sa kategorya o pangalan
+  const DEF_IMG = [
+    [/disposable|puff/i, "disposable"], [/pod kit|device|mod|kit/i, "device"],
+    [/pod|cart|coil/i, "pods"], [/liquid|juice|salt|\dml\b|\d ml\b/i, "eliquid"]
+  ];
+  const pick = s => (DEF_IMG.find(([re]) => re.test(s || "")) || [])[1];
+  window.thumb = p => {
+    if (p.image && p.image.startsWith("data:image/")) return `<img src="${esc(p.image)}" alt="" loading="lazy">`;
+    const key = pick(p.category) || pick(p.name) || "accessories";
+    return `<img src="img/${key}.jpg" alt="" loading="lazy">`;
+  };
+})();
