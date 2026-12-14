@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>Admin · Inventory</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=202612141502">
+<link rel="stylesheet" href="style.css?v=202612141529">
 </head>
 <body class="adm">
 <header class="top">
@@ -164,9 +164,15 @@
         <legend data-i18n="retailHead"></legend>
         <div class="three-f">
           <label><span data-i18n="pricePc"></span><input name="price" type="number" inputmode="decimal" min="0" step="any"></label>
-          <label><span data-i18n="stockPcs"></span><input name="stock" type="number" inputmode="numeric" min="0" step="1"></label>
+          <label id="stockLbl"><span data-i18n="stockPcs"></span><input name="stock" type="number" inputmode="numeric" min="0" step="1"></label>
           <label><span data-i18n="costPc"></span><input name="cost" type="number" inputmode="decimal" min="0" step="any" data-i18n-ph="optionalPh"></label>
           <p class="margin" id="mR"></p>
+        </div>
+        <div class="vars">
+          <div class="varshead"><b data-i18n="varsHead"></b> <small data-i18n="varsHint"></small></div>
+          <div id="varList"></div>
+          <button type="button" class="btn ghost addvar" id="addVar" data-i18n="addVar"></button>
+          <p class="vtotal" id="varTotal"></p>
         </div>
       </fieldset>
       <fieldset class="mode" id="boxF">
@@ -178,6 +184,7 @@
           <p class="margin" id="mB"></p>
         </div>
         <label for="flvIn"><span data-i18n="flavors"></span> <small data-i18n="flavorsHint"></small></label>
+        <button type="button" class="linkbtn usevars hide" id="useVars" data-i18n="useVars"></button>
         <div class="flv" id="flv"><input id="flvIn" enterkeyhint="done" data-i18n-ph="flavorPh" autocomplete="off" autocapitalize="words"><button type="button" class="addflv" id="addFlv" data-i18n="addFlv"></button></div>
         <p class="split" id="flvSplit"></p>
       </fieldset>
@@ -192,9 +199,9 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612141502"></script>
-<script src="i18n.js?v=202612141502"></script>
-<script src="store.js?v=202612141502"></script>
-<script src="admin.js?v=202612141502"></script>
+<script src="config.js?v=202612141529"></script>
+<script src="i18n.js?v=202612141529"></script>
+<script src="store.js?v=202612141529"></script>
+<script src="admin.js?v=202612141529"></script>
 </body>
 </html>

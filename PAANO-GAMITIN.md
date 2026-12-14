@@ -137,6 +137,17 @@ Sa **Admin → Settings → Footer ng website**:
 
 Kung na-run mo na ang lumang `setup.sql`, i-run ang `footer.sql` sa SQL Editor.
 
+## Mga flavor (isang produkto, maraming flavor)
+
+- Sa **Bagong item / I-edit → Retail → Mga flavor**, pindutin ang **+ Magdagdag ng flavor**. I-type ang flavor, Enter, ang stock, Enter, at lalabas ang susunod.
+- Puwede ring mag-paste ng listahan, isang flavor bawat linya, hal. `Mango Ice 10`.
+- Isang beses lang ang presyo, puhunan, litrato, tatak at paliwanag. Kusang kinukuwenta ang kabuuang stock.
+- Sa shop, isang card lang ang produkto. Pipili ang buyer ng flavor, at hindi mapipili ang mga ubos.
+- Kapag **Kumpirmado** ang order, ang stock ng mismong flavor ang nababawasan. Kapag **Kanselahin**, ibinabalik ito.
+- Kapag **Pareho** (retail at box), pindutin ang **Gamitin ang mga flavor sa itaas** para makopya ang mga flavor sa box.
+
+Kung na-run mo na ang lumang `setup.sql`, i-run ang `variants.sql` sa SQL Editor.
+
 ## Announcement (tumatakbong text sa itaas)
 
 - **Settings → Announcement**: isulat ang text (hanggang 200 letra), hal. sale o oras ng pickup, tapos i-check ang **Ipakita sa itaas ng shop** at **I-save**.

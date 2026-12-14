@@ -26,7 +26,7 @@
   const demoProducts = () => {
     let p = ls.get("vs_products", null);
     if (!p) {
-      p = SEED.map((s, i) => ({ id: "d" + i, name: s[0], brand: "", category: s[1], price: s[2], stock: s[3], description: s[4], image: "", active: true, sell: "retail", box_price: 0, box_stock: 0, box_flavors: [], ...(s[5] || {}), created_at: new Date(Date.now() - i * 1000).toISOString() }));
+      p = SEED.map((s, i) => ({ id: "d" + i, name: s[0], brand: "", category: s[1], price: s[2], stock: s[3], description: s[4], image: "", active: true, sell: "retail", box_price: 0, box_stock: 0, box_flavors: [], variants: [], ...(s[5] || {}), created_at: new Date(Date.now() - i * 1000).toISOString() }));
       ls.set("vs_products", p);
     }
     return p;
@@ -54,7 +54,10 @@
     async saveProduct(p) {
       const sell = ["retail", "box", "both"].includes(p.sell) ? p.sell : "retail";
       const row = { name: p.name, brand: (p.brand || "").trim().slice(0, 40), category: p.category, price: +p.price || 0, stock: Math.max(0, parseInt(p.stock) || 0), description: p.description || "", image: p.image || "", active: !!p.active,
-        sell, box_price: +p.box_price || 0, box_stock: Math.max(0, parseInt(p.box_stock) || 0), box_flavors: (p.box_flavors || []).map(String).filter(Boolean).slice(0, BOX_QTY) };
+        sell, box_price: +p.box_price || 0, box_stock: Math.max(0, parseInt(p.box_stock) || 0), box_flavors: (p.box_flavors || []).map(String).filter(Boolean).slice(0, BOX_QTY),
+        variants: sell === "box" ? [] : cleanVariants(p.variants) };
+      // May mga flavor: ang stock ay kabuuan ng lahat ng flavor
+      if (row.variants.length) row.stock = row.variants.reduce((a, v) => a + v.stock, 0);
       const cost = Math.max(0, +p.cost || 0), box_cost = Math.max(0, +p.box_cost || 0);
       if (!live) {
         const all = demoProducts();
@@ -102,7 +105,10 @@
         for (const it of items) {
           const p = prods.find(x => x.id === it.id); if (!p) continue;
           const m = it.mode === "b" ? "b" : "r";
-          out.push({ id: p.id, name: p.name, mode: m, qty: it.qty, price: m === "b" ? p.box_price : p.price, flavors: m === "b" ? (p.box_flavors || []) : [] });
+          let flavor = null;
+          if (m === "r" && hasFlv(p)) { flavor = String(it.flavor || ""); if (!flavorsOf(p).some(v => v.name === flavor)) continue; }
+          const nm = (p.brand ? p.brand + " " : "") + p.name + (flavor ? " - " + flavor : "");
+          out.push({ id: p.id, name: nm, mode: m, qty: it.qty, price: m === "b" ? p.box_price : p.price, flavor, flavors: m === "b" ? (p.box_flavors || []) : [] });
         }
         const all = ls.get("vs_orders", []);
         all.unshift({ id: "o" + Date.now() + Math.random().toString(36).slice(2, 6), code, status: "new", customer, items: out, total: out.reduce((a, i) => a + i.price * i.qty, 0), created_at: new Date().toISOString() });
@@ -121,7 +127,8 @@
         const sign = status === "confirmed" ? -1 : o.status === "confirmed" ? 1 : 0;
         if (sign) {
           const prods = demoProducts();
-          for (const it of o.items) { const p = prods.find(x => x.id === it.id); if (!p) continue; const f = it.mode === "b" ? "box_stock" : "stock"; p[f] = Math.max(0, (p[f] | 0) + sign * it.qty); }
+          for (const it of o.items) { const p = prods.find(x => x.id === it.id); if (!p) continue; const f = it.mode === "b" ? "box_stock" : "stock"; p[f] = Math.max(0, (p[f] | 0) + sign * it.qty);
+            if (it.mode !== "b" && it.flavor) { const v = (p.variants || []).find(x => x.name === it.flavor); if (v) v.stock = Math.max(0, (v.stock | 0) + sign * it.qty); } }
           ls.set("vs_products", prods);
         }
         if (status === "confirmed") {
@@ -161,7 +168,18 @@
   // Retail / per box helpers
   window.hasRetail = p => p.sell !== "box";
   window.hasBox = p => p.sell === "box" || p.sell === "both";
-  window.availOf = (p, mode) => mode === "b" ? (hasBox(p) ? p.box_stock : 0) : (hasRetail(p) ? p.stock : 0);
+  // Mga flavor ng retail (bawat isa may sariling stock): [{ name, stock }]
+  window.flavorsOf = p => hasRetail(p) && Array.isArray(p.variants) ? p.variants : [];
+  window.hasFlv = p => flavorsOf(p).length > 0;
+  window.flvStock = (p, name) => { const v = flavorsOf(p).find(x => x.name === name); return v ? Math.max(0, v.stock | 0) : 0; };
+  // availOf(p, "r", "Mango Ice") = stock ng flavor na iyon; kung walang flavor na binigay, kabuuan
+  window.availOf = (p, mode, flv) => mode === "b" ? (hasBox(p) ? p.box_stock : 0)
+    : !hasRetail(p) ? 0 : hasFlv(p) ? (flv ? flvStock(p, flv) : flavorsOf(p).reduce((a, v) => a + Math.max(0, v.stock | 0), 0)) : p.stock;
+  // Linisin ang listahan ng flavor bago i-save
+  window.cleanVariants = list => { const seen = new Set(), out = [];
+    for (const v of list || []) { const name = String(v.name || "").replace(/[|]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+      if (!name || seen.has(name.toLowerCase())) continue; seen.add(name.toLowerCase()); out.push({ name, stock: Math.max(0, parseInt(v.stock, 10) || 0) }); }
+    return out.slice(0, 60); };
   window.priceOf = (p, mode) => mode === "b" ? p.box_price : p.price;
   window.canBuy = p => availOf(p, "r") > 0 || availOf(p, "b") > 0;
   // Laging balance: hinahati nang pantay ang 10 pcs sa mga flavor (hal. 3 flavors → 4, 3, 3)

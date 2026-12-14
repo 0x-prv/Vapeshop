@@ -31,13 +31,13 @@ function renderBrands() {
 }
 const fullName = p => (p.brand ? p.brand + " " : "") + p.name;
 const brandHtml = p => p.brand ? `<span class="brand">${esc(p.brand)}</span>` : "";
-// Retail (r) o box (b). Ang cart key ay "id|r" o "id|b".
-const keyOf = (id, mode) => id + "|" + mode;
-const parseKey = k => { const [id, mode] = k.split("|"); return { id, mode: mode === "b" ? "b" : "r" }; };
-function stockText(p, mode) {
+// Retail (r) o box (b), at flavor kung mayroon. Ang cart key ay "id|r", "id|b" o "id|r|Mango Ice".
+const keyOf = (id, mode, flv) => id + "|" + mode + (mode === "r" && flv ? "|" + flv : "");
+const parseKey = k => { const [id, mode, ...f] = k.split("|"); return { id, mode: mode === "b" ? "b" : "r", flv: f.join("|") || "" }; };
+function stockText(p, mode, flv) {
   if (!canBuy(p)) return `<span class="stock low">${t("out")}</span>`;
-  const m = mode || (hasRetail(p) && p.stock > 0 ? "r" : "b");
-  const n = availOf(p, m);
+  const m = mode || (availOf(p, "r") > 0 ? "r" : "b");
+  const n = availOf(p, m, m === "r" ? flv : "");
   if (n <= 0) return `<span class="stock low">${t("out")}</span>`;
   if (m === "r" && n <= 5) return `<span class="stock low">${t("left", { n })}</span>`;
   if (m === "b" && n <= 2) return `<span class="stock low">${t("boxesLeft", { n })}</span>`;
@@ -49,9 +49,9 @@ function priceHtml(p) {
 }
 function renderGrid() {
   const q = query.toLowerCase();
-  const list = products.filter(p => (cat === ALL || p.category === cat) && (brand === ALL || p.brand === brand) && (!q || (p.name + " " + (p.brand || "") + " " + p.category + " " + p.description + " " + p.box_flavors.join(" ")).toLowerCase().includes(q)));
+  const list = products.filter(p => (cat === ALL || p.category === cat) && (brand === ALL || p.brand === brand) && (!q || (p.name + " " + (p.brand || "") + " " + p.category + " " + p.description + " " + p.box_flavors.join(" ") + " " + flavorsOf(p).map(v => v.name).join(" ")).toLowerCase().includes(q)));
   $("grid").innerHTML = list.length ? list.map(p => {
-    const ok = canBuy(p), both = hasRetail(p) && hasBox(p);
+    const ok = canBuy(p), both = (hasRetail(p) && hasBox(p)) || hasFlv(p);
     // Kapag pareho (retail at box), bubuksan ang detalye para pumili
     const only = !both ? (hasBox(p) && !hasRetail(p) ? "b" : "r") : null;
     return `
@@ -61,7 +61,8 @@ function renderGrid() {
         <span class="cat">${esc(p.category)}</span>
         ${brandHtml(p)}<h3>${esc(p.name)}</h3>
         ${stockText(p)}
-        ${both ? `<span class="boxp">${t("alsoBox", { x: peso(p.box_price) })}</span>` : ""}
+        ${hasFlv(p) ? `<span class="nflv">${t("nFlavors", { n: flavorsOf(p).length })}</span>` : ""}
+        ${hasRetail(p) && hasBox(p) ? `<span class="boxp">${t("alsoBox", { x: peso(p.box_price) })}</span>` : ""}
         <div class="row">${priceHtml(p)}
           ${!ok ? `<button class="add" disabled>${t("out")}</button>`
             : both ? `<button class="add" data-view="${esc(p.id)}" aria-label="${esc(t("addAria", { x: fullName(p) }))}">${PLUS}</button>`
@@ -72,14 +73,15 @@ function renderGrid() {
 
 // ---- Cart
 function cartLines() {
-  return Object.entries(cart).map(([k, qty]) => { const { id, mode } = parseKey(k); return { k, p: byId(id), mode, qty }; })
-    .filter(l => l.p && l.p.active && (l.mode === "b" ? hasBox(l.p) : hasRetail(l.p)));
+  return Object.entries(cart).map(([k, qty]) => { const { id, mode, flv } = parseKey(k); return { k, p: byId(id), mode, flv, qty }; })
+    .filter(l => l.p && l.p.active && (l.mode === "b" ? hasBox(l.p) : hasRetail(l.p) && (hasFlv(l.p) ? flavorsOf(l.p).some(v => v.name === l.flv) : !l.flv)));
 }
 function cleanCart() {
   const next = {};
   for (const k in cart) {
-    const { id, mode } = parseKey(k), p = byId(id); if (!p) continue;
-    const n = Math.min(cart[k], availOf(p, mode)); if (n > 0) next[keyOf(id, mode)] = n;
+    const { id, mode, flv } = parseKey(k), p = byId(id); if (!p) continue;
+    if (mode === "r" && (hasFlv(p) ? !flavorsOf(p).some(v => v.name === flv) : flv)) continue;
+    const n = Math.min(cart[k], availOf(p, mode, flv)); if (n > 0) next[keyOf(id, mode, flv)] = n;
   }
   cart = next; saveCart();
 }
@@ -92,9 +94,10 @@ function updateBar() {
   $("bar").classList.toggle("hide", n === 0);
   return tot;
 }
-function add(id, mode = "r", n = 1) {
+function add(id, mode = "r", n = 1, flv = "") {
   const p = byId(id); if (!p) return;
-  const k = keyOf(id, mode), now = cart[k] || 0, max = availOf(p, mode);
+  if (mode === "r" && hasFlv(p) && !flv) { pick = "r"; pickF = ""; openSheet("detail", id); return false; }
+  const k = keyOf(id, mode, flv), now = cart[k] || 0, max = availOf(p, mode, flv);
   if (now + n > max) { toast(mode === "b" ? t("boxesLeft", { n: max }) : t("onlyStock", { n: max })); return; }
   cart[k] = now + n; if (cart[k] <= 0) delete cart[k];
   saveCart(); updateBar();
@@ -103,7 +106,7 @@ function add(id, mode = "r", n = 1) {
 }
 
 // ---- Sheet
-let view = "", viewArg = null, lastOrder = null, pick = "r", policyBack = false;
+let view = "", viewArg = null, lastOrder = null, pick = "r", pickF = "", policyBack = false;
 function openSheet(v, arg) { view = v; draw(arg); $("sheet").classList.add("on"); $("scrim").classList.add("on"); }
 function closeSheet() { $("sheet").classList.remove("on"); $("scrim").classList.remove("on"); }
 function radio(name, value, label, checked) {
@@ -117,22 +120,27 @@ function draw(arg) {
     const both = hasRetail(p) && hasBox(p);
     if (!both) pick = hasBox(p) ? "b" : "r";
     else if (availOf(p, pick) <= 0 && availOf(p, pick === "r" ? "b" : "r") > 0) pick = pick === "r" ? "b" : "r";
-    const n = availOf(p, pick);
+    // Flavor: piliin ang unang may stock kung wala pang napili o ubos na ang napili
+    const fl = pick === "r" ? flavorsOf(p) : [];
+    if (fl.length && (!fl.some(v => v.name === pickF) || flvStock(p, pickF) <= 0)) pickF = (fl.find(v => v.stock > 0) || fl[0]).name;
+    const useF = fl.length ? pickF : "";
+    const n = availOf(p, pick, useF);
     body.innerHTML = `<div class="detail"><div class="big">${thumb(p)}</div>
       <span class="cat">${esc(p.category)}</span>${brandHtml(p)}
       ${both ? `<b class="lbl">${t("chooseHow")}</b><div class="seg pickm">
         <button type="button" data-mode-pick="r" aria-pressed="${pick === "r"}"><span>${t("buyRetail")}</span><b>${peso(p.price)}</b></button>
         <button type="button" data-mode-pick="b" aria-pressed="${pick === "b"}"><span>${t("buyBox")}</span><b>${peso(p.box_price)}</b></button></div>` : ""}
-      <p class="dp">${peso(priceOf(p, pick))}${pick === "b" ? `<small> ${t("perBox")}</small>` : ""}</p>${stockText(p, pick)}
+      ${fl.length ? `<b class="lbl">${t("chooseFlv")}</b><div class="flvpick">${fl.map(v => `<button type="button" data-flv-pick="${esc(v.name)}" aria-pressed="${v.name === useF}" ${v.stock > 0 ? "" : "disabled"}>${esc(v.name)}${v.stock > 0 ? "" : `<small>${t("out")}</small>`}</button>`).join("")}</div>` : ""}
+      <p class="dp">${peso(priceOf(p, pick))}${pick === "b" ? `<small> ${t("perBox")}</small>` : ""}</p>${stockText(p, pick, useF)}
       ${pick === "b" && p.box_flavors.length ? `<div class="boxin"><b>${t("boxContents")}</b><ul>${boxSplit(p.box_flavors).map(([f, c]) => `<li><span>${esc(f)}</span><b>×${c}</b></li>`).join("")}</ul></div>` : ""}
       <p>${esc(p.description || "")}</p>
-      <button class="btn wide" data-add="${esc(p.id)}" data-mode="${pick}" ${n <= 0 ? "disabled" : ""}>${n <= 0 ? t("out") : t("addToCart")}</button></div>`;
+      <button class="btn wide" data-add="${esc(p.id)}" data-mode="${pick}" data-flv="${esc(useF)}" ${n <= 0 ? "disabled" : ""}>${n <= 0 ? t("out") : t("addToCart")}</button></div>`;
   } else if (view === "cart") {
     T.textContent = t("cart");
     const lines = cartLines(), tot = updateBar();
-    body.innerHTML = lines.length ? lines.map(({ k, p, mode, qty }) => `
+    body.innerHTML = lines.length ? lines.map(({ k, p, mode, flv, qty }) => `
       <div class="line"><div class="t">${thumb(p)}</div>
-        <div><b>${esc(fullName(p))}</b>${mode === "b" ? `<span class="tagbox">${t("boxTag")}</span>` : ""}
+        <div><b>${esc(fullName(p))}</b>${mode === "b" ? `<span class="tagbox">${t("boxTag")}</span>` : ""}${flv ? `<span class="fl flvline">${esc(flv)}</span>` : ""}
           <span class="mute">${peso(priceOf(p, mode))} × ${qty}</span>
           ${mode === "b" && p.box_flavors.length ? `<span class="fl">${esc(splitText(p.box_flavors))}</span>` : ""}</div>
         <div class="qty"><button data-inc="${esc(k)}" data-n="-1" aria-label="${t("less")}">−</button><span>${qty}</span><button data-inc="${esc(k)}" data-n="1" aria-label="${t("more")}">+</button></div>
@@ -180,7 +188,7 @@ function buildMessage(f, lines = cartLines(), code = "") {
   return [t("mHi", { shop: settings.shop_name }), ...(code ? [`Order #${code}`] : []), "",
     ...lines.flatMap(l => l.mode === "b"
       ? [`• ${l.qty} × ${fullName(l.p)} — ${t("mBox")} — ${peso(lineTotal(l))}`, ...(l.p.box_flavors.length ? [`   ${t("mFlavors")}: ${splitText(l.p.box_flavors)}`] : [])]
-      : [`• ${l.qty} × ${fullName(l.p)} — ${peso(lineTotal(l))}`]), "",
+      : [`• ${l.qty} × ${fullName(l.p)}${l.flv ? ` (${l.flv})` : ""} — ${peso(lineTotal(l))}`]), "",
     `TOTAL: ${peso(tot)}`, "",
     `${t("mName")}: ${f.name}`, `Mobile: ${f.phone}`, `${t("mGet")}: ${f.mode === "Pick-up" ? t("pickup") : t("delivery")}`,
     ...(f.mode === "Delivery" ? [`${t("address")}: ${f.address}`] : []),
@@ -197,9 +205,10 @@ document.addEventListener("click", async e => {
   if (b.dataset.policy) { if (view === "checkout") { const old = $("coForm"); if (old) info = { ...info, ...Object.fromEntries(new FormData(old)) }; policyBack = true; } else policyBack = false; openSheet("policy", b.dataset.policy); return; }
   if (b.id === "closeSheet" && view === "policy" && policyBack) { policyBack = false; view = "checkout"; draw(); return; }
   if (b.dataset.modePick) { pick = b.dataset.modePick; draw(); }
-  else if (b.dataset.add) { add(b.dataset.add, b.dataset.mode || "r"); if (view === "detail" && $("sheet").classList.contains("on")) closeSheet(); }
-  else if (b.dataset.view) { pick = "r"; openSheet("detail", b.dataset.view); }
-  else if (b.dataset.inc) { const { id, mode } = parseKey(b.dataset.inc); add(id, mode, +b.dataset.n); draw(); }
+  else if (b.dataset.flvPick !== undefined) { pickF = b.dataset.flvPick; draw(); }
+  else if (b.dataset.add) { if (add(b.dataset.add, b.dataset.mode || "r", 1, b.dataset.flv || "") !== false && view === "detail" && $("sheet").classList.contains("on")) closeSheet(); }
+  else if (b.dataset.view) { pick = "r"; pickF = ""; openSheet("detail", b.dataset.view); }
+  else if (b.dataset.inc) { const { id, mode, flv } = parseKey(b.dataset.inc); add(id, mode, +b.dataset.n, flv); draw(); }
   else if (b.dataset.c) { cat = b.dataset.c; renderChips(); renderGrid(); }
   else if (b.dataset.b) { brand = b.dataset.b; renderBrands(); renderGrid(); }
   else if (b.id === "openCart" || b.id === "barBtn") openSheet("cart");
@@ -227,7 +236,7 @@ document.addEventListener("submit", async e => {
   // I-save ang order sa admin (Orders tab). Hindi nito pinipigilan ang Messenger kahit pumalya.
   const customer = { name: f.name, phone: f.phone, mode: f.mode, address: f.mode === "Delivery" ? f.address : "", pay: f.pay, notes: f.notes || "" };
   await Promise.race([
-    Store.placeOrder(code, customer, lines.map(l => ({ id: l.p.id, mode: l.mode, qty: l.qty }))).catch(() => null),
+    Store.placeOrder(code, customer, lines.map(l => ({ id: l.p.id, mode: l.mode, qty: l.qty, ...(l.flv ? { flavor: l.flv } : {}) }))).catch(() => null),
     new Promise(r => setTimeout(r, 5000))
   ]);
   view = "send"; draw(msg);

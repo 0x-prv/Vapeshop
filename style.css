@@ -390,3 +390,36 @@ fieldset.foot>p{margin:0;font-size:13px}
 .qty .stin::-webkit-outer-spin-button,.qty .stin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .qty .stin:focus{outline:2px solid var(--lil);outline-offset:-2px;background:var(--bg)}
 .detail .dp{color:var(--ink)}
+
+/* ===== Flavors (isang produkto, maraming flavor) ===== */
+.vars{display:grid;gap:8px;margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
+.varshead{font-size:14px;line-height:1.4}
+.varshead small{display:block;font-weight:500;color:var(--mute);font-size:12px;margin-top:2px}
+#varList{display:grid;gap:8px}
+#varList:empty{display:none}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) 84px 40px;gap:8px;align-items:center}
+.vrow input{min-width:0}
+.vrow .vs{padding-inline:10px;text-align:center}
+.vx{width:40px;min-height:40px;padding:0;font-size:20px;color:var(--mute);background:var(--card2)}
+.addvar{justify-self:start;min-height:40px;font-size:14px}
+.vtotal{margin:0;font-size:13px;font-weight:700;color:var(--lil)}
+.vtotal:empty{display:none}
+.usevars{justify-self:start;font-size:13px}
+.usevars.hide{display:none}
+#stockLbl.hide{display:none}
+/* listahan ng admin */
+.vchips{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px}
+.vchips span{font-size:12px;font-weight:700;background:var(--card2);border-radius:999px;padding:3px 9px;color:var(--ink)}
+.vchips span b{color:var(--lil);margin-left:2px}
+.vchips span.out{color:var(--mute);text-decoration:line-through}
+.vchips span.out b{color:var(--warn)}
+.vsum{font-size:15px;color:var(--mute)}
+.vsum b{color:var(--ink);font-size:17px;margin-right:2px}
+/* shop */
+.nflv{font-size:12px;font-weight:700;color:var(--mute)}
+.flvpick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.flvpick button{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 16px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:14px}
+.flvpick button[aria-pressed=true]{border-color:var(--lil);background:rgb(185 163 255/.14);color:var(--ink)}
+.flvpick button:disabled{opacity:.45;text-decoration:line-through}
+.flvpick button small{font-size:11px;color:var(--warn);text-decoration:none}
+.flvline{display:block;color:var(--lil);font-weight:700}
