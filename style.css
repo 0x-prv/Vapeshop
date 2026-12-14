@@ -423,3 +423,11 @@ fieldset.foot>p{margin:0;font-size:13px}
 .flvpick button:disabled{opacity:.45;text-decoration:line-through}
 .flvpick button small{font-size:11px;color:var(--warn);text-decoration:none}
 .flvline{display:block;color:var(--lil);font-weight:700}
+
+/* ===== Tatak bilang pangalan ===== */
+.two-f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two-f label{min-width:0}
+.model{display:block;font-size:13px;font-weight:600;color:var(--mute);line-height:1.3;margin-top:1px;overflow-wrap:anywhere}
+.detail .model{font-size:14px;margin:2px 0 8px}
+.boxauto{margin:2px 0 0;padding:10px 12px;border-radius:12px;background:rgb(185 163 255/.1);font-size:13px;line-height:1.45;color:var(--ink)}
+.flvman.hide,.boxauto.hide{display:none}

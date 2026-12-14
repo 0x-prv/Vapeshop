@@ -23,7 +23,7 @@ function render() {
   $("list").innerHTML = list.length ? list.map(p => `
     <div class="item" data-id="${esc(p.id)}">
       <div class="t">${thumb(p)}</div>
-      <div><h3>${esc(p.name)}</h3>
+      <div><h3>${esc(fullName(p))}</h3>
         <div class="meta">${p.brand ? `<b class="brandtag">${esc(p.brand)}</b> · ` : ""}${esc(p.category)}${hasRetail(p) ? ` · ${peso(p.price)}` : ""}${hasBox(p) ? ` · ${t("boxes")} ${peso(p.box_price)}` : ""}</div>
         ${hasFlv(p) ? `<div class="vchips">${flavorsOf(p).map(v => `<span class="${v.stock > 0 ? "" : "out"}">${esc(v.name)} <b>${v.stock}</b></span>`).join("")}</div>` : ""}
         ${hasBox(p) && p.box_flavors.length ? `<div class="meta">${esc(splitText(p.box_flavors))}</div>` : ""}
@@ -164,7 +164,7 @@ function resizeImage(file) {
     img.src = url;
   });
 }
-function showPrev() { $("prev").innerHTML = thumb({ name: $("itemForm").elements.name.value || "?", image }); }
+function showPrev() { const f = $("itemForm"); $("prev").innerHTML = thumb({ name: f.elements.name.value, category: f.category.value, image }); }
 function openItem(p) {
   editing = p || null; image = p?.image || "";
   const f = $("itemForm"); f.reset();
@@ -186,7 +186,16 @@ function syncMode() {
   const m = $("itemForm").sell.value;
   $("retailF").classList.toggle("hide", m === "box");
   $("boxF").classList.toggle("hide", m === "retail");
-  $("useVars").classList.toggle("hide", m !== "both" || !readVars().length);
+  syncBoxAuto();
+}
+// Kapag Pareho at may mga flavor sa tingi: iyon na rin ang laman ng box (pantay ang hatian)
+const boxAuto = () => $("itemForm").sell.value === "both" && readVars().length > 0;
+const autoFlavors = () => readVars().map(v => v.name).slice(0, BOX_QTY);
+function syncBoxAuto() {
+  const on = boxAuto();
+  $("flvMan").classList.toggle("hide", on); $("boxAuto").classList.toggle("hide", !on);
+  if (on) { const a = autoFlavors(); $("boxAuto").textContent = t("boxAuto", { n: a.length }) + (readVars().length > BOX_QTY ? " " + t("boxAutoMax") : ""); $("flvSplit").textContent = t("splitPreview", { x: splitText(a) }); }
+  else $("flvSplit").textContent = flavors.length ? t("splitPreview", { x: splitText(flavors) }) : "";
 }
 // May key na pinindot sa flavor field na hindi naging letra (Enter sa ilang phone keyboard)
 let keyAt = 0;
@@ -211,7 +220,7 @@ function syncVars() {
   const vs = readVars(), on = vs.length > 0;
   $("stockLbl").classList.toggle("hide", on);
   $("varTotal").textContent = on ? t("varTotal", { n: vs.reduce((a, v) => a + v.stock, 0), k: vs.length }) : "";
-  $("useVars").classList.toggle("hide", $("itemForm").sell.value !== "both" || !on);
+  syncBoxAuto();
 }
 // Puwedeng mag-paste ng maraming linya: "Mango Ice 10" (pangalan at stock bawat linya)
 function pasteVars(text, row) {
@@ -237,7 +246,6 @@ function varNext(el) {
   if (el.classList.contains("vn")) row.querySelector(".vs").focus();
   else { const nx = row.nextElementSibling; nx ? nx.querySelector(".vn").focus() : (addVarRow("", "", true), syncVars()); }
 }
-$("useVars").onclick = () => { flavors = readVars().map(v => v.name).slice(0, BOX_QTY); drawFlavors(); toast(t("usedVars")); };
 
 // Flavor chips
 function drawFlavors() {
@@ -249,7 +257,7 @@ function drawFlavors() {
     const x = document.createElement("button"); x.type = "button"; x.dataset.rmf = i; x.textContent = "×"; x.setAttribute("aria-label", t("removeFlavor", { x: f }));
     c.append(x); wrap.insertBefore(c, input);
   });
-  $("flvSplit").textContent = flavors.length ? t("splitPreview", { x: splitText(flavors) }) : "";
+  syncBoxAuto();
 }
 function addFlavor() {
   const parts = $("flvIn").value.split(",").map(s => s.trim()).filter(Boolean);
@@ -348,18 +356,18 @@ $("itemForm").addEventListener("submit", async e => {
     if (document.activeElement === $("flvIn")) { if ($("flvIn").value.trim()) { addFlavor(); return; } }
     else if ($("varList").contains(document.activeElement)) { varNext(document.activeElement); return; }
   }
-  addFlavor();
+  if (!boxAuto()) addFlavor();
   const f = e.target, sell = f.sell.value, r = sell !== "box", bx = sell !== "retail";
   const v = { name: f.elements.name.value.trim(), brand: f.brand.value.trim(), category: f.category.value.trim(), sell,
     price: r ? f.price.value : 0, stock: r ? f.stock.value : 0,
-    box_price: bx ? f.box_price.value : 0, box_stock: bx ? f.box_stock.value : 0, box_flavors: bx ? flavors : [],
+    box_price: bx ? f.box_price.value : 0, box_stock: bx ? f.box_stock.value : 0, box_flavors: !bx ? [] : boxAuto() ? autoFlavors() : flavors,
     cost: r ? f.cost.value : 0, box_cost: bx ? f.box_cost.value : 0, variants: r ? readVars() : [] };
   const hasV = v.variants.length > 0; if (hasV) v.stock = v.variants.reduce((a, x) => a + x.stock, 0);
   const bad = x => x === "" || +x < 0;
-  const err = !v.name ? t("eName") : !v.category ? t("eCat")
+  const err = !v.brand && !v.name ? t("eName") : !v.category ? t("eCat")
     : r && bad(v.price) ? t("ePrice") : r && !hasV && bad(v.stock) ? t("eStock")
     : bx && bad(v.box_price) ? t("eBoxPrice") : bx && bad(v.box_stock) ? t("eBoxStock")
-    : bx && !flavors.length ? t("eFlavors") : +v.cost < 0 || +v.box_cost < 0 ? t("eCost") : "";
+    : bx && !v.box_flavors.length ? t("eFlavors") : +v.cost < 0 || +v.box_cost < 0 ? t("eCost") : "";
   $("itemErr").textContent = err; if (err) return;
   const btn = $("saveItem"); btn.disabled = true; btn.textContent = t("saving");
   try {

@@ -144,7 +144,8 @@ Kung na-run mo na ang lumang `setup.sql`, i-run ang `footer.sql` sa SQL Editor.
 - Isang beses lang ang presyo, puhunan, litrato, tatak at paliwanag. Kusang kinukuwenta ang kabuuang stock.
 - Sa shop, isang card lang ang produkto. Pipili ang buyer ng flavor, at hindi mapipili ang mga ubos.
 - Kapag **Kumpirmado** ang order, ang stock ng mismong flavor ang nababawasan. Kapag **Kanselahin**, ibinabalik ito.
-- Kapag **Pareho** (retail at box), pindutin ang **Gamitin ang mga flavor sa itaas** para makopya ang mga flavor sa box.
+- **Tatak** ang pangunahing pangalan sa shop (hal. BL+CK). Opsyonal ang **Modelo** (hal. 15K), para sa iisang tatak na may magkaibang presyo.
+- Kapag **Pareho** (retail at box), awtomatikong ang mga flavor sa tingi ang laman ng box, pantay ang hatian sa 10 pcs. May sariling **Stock (box)** ang box, kaya ang order ng box ay hindi nagbabawas sa tingi.
 
 Kung na-run mo na ang lumang `setup.sql`, i-run ang `variants.sql` sa SQL Editor.
 

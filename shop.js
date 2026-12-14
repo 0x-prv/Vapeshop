@@ -29,8 +29,8 @@ function renderBrands() {
   $("brands").classList.toggle("hide", !list.length);
   $("brands").innerHTML = list.length ? `<span class="blbl">${t("brand")}</span>` + [ALL, ...list].map(c => `<button class="chip sm" aria-pressed="${c === brand}" data-b="${esc(c)}">${c === ALL ? t("allBrands") : esc(c)}</button>`).join("") : "";
 }
-const fullName = p => (p.brand ? p.brand + " " : "") + p.name;
-const brandHtml = p => p.brand ? `<span class="brand">${esc(p.brand)}</span>` : "";
+// Tatak ang pangunahing pangalan; maliit sa ilalim ang modelo kung mayroon
+const titleHtml = (p, tag = "h3") => p.brand ? `<${tag}>${esc(p.brand)}</${tag}>${p.name ? `<span class="model">${esc(p.name)}</span>` : ""}` : `<${tag}>${esc(p.name)}</${tag}>`;
 // Retail (r) o box (b), at flavor kung mayroon. Ang cart key ay "id|r", "id|b" o "id|r|Mango Ice".
 const keyOf = (id, mode, flv) => id + "|" + mode + (mode === "r" && flv ? "|" + flv : "");
 const parseKey = k => { const [id, mode, ...f] = k.split("|"); return { id, mode: mode === "b" ? "b" : "r", flv: f.join("|") || "" }; };
@@ -59,7 +59,7 @@ function renderGrid() {
       <button class="pic" data-view="${esc(p.id)}" aria-label="${esc(t("view", { x: fullName(p) }))}">${thumb(p)}${hasBox(p) ? `<span class="boxbadge">${t("boxTag")}</span>` : ""}</button>
       <div class="body">
         <span class="cat">${esc(p.category)}</span>
-        ${brandHtml(p)}<h3>${esc(p.name)}</h3>
+        ${titleHtml(p)}
         ${stockText(p)}
         ${hasFlv(p) ? `<span class="nflv">${t("nFlavors", { n: flavorsOf(p).length })}</span>` : ""}
         ${hasRetail(p) && hasBox(p) ? `<span class="boxp">${t("alsoBox", { x: peso(p.box_price) })}</span>` : ""}
@@ -116,7 +116,7 @@ function draw(arg) {
   if (arg !== undefined) viewArg = arg;
   const body = $("sheetBody"), T = $("sheetT");
   if (view === "detail") {
-    const p = byId(viewArg); T.textContent = p.name;
+    const p = byId(viewArg); T.textContent = p.brand || p.name;
     const both = hasRetail(p) && hasBox(p);
     if (!both) pick = hasBox(p) ? "b" : "r";
     else if (availOf(p, pick) <= 0 && availOf(p, pick === "r" ? "b" : "r") > 0) pick = pick === "r" ? "b" : "r";
@@ -126,7 +126,7 @@ function draw(arg) {
     const useF = fl.length ? pickF : "";
     const n = availOf(p, pick, useF);
     body.innerHTML = `<div class="detail"><div class="big">${thumb(p)}</div>
-      <span class="cat">${esc(p.category)}</span>${brandHtml(p)}
+      <span class="cat">${esc(p.category)}</span>${p.brand && p.name ? `<span class="model">${esc(p.name)}</span>` : ""}
       ${both ? `<b class="lbl">${t("chooseHow")}</b><div class="seg pickm">
         <button type="button" data-mode-pick="r" aria-pressed="${pick === "r"}"><span>${t("buyRetail")}</span><b>${peso(p.price)}</b></button>
         <button type="button" data-mode-pick="b" aria-pressed="${pick === "b"}"><span>${t("buyBox")}</span><b>${peso(p.box_price)}</b></button></div>` : ""}

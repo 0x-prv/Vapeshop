@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>Admin · Inventory</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=202612141529">
+<link rel="stylesheet" href="style.css?v=202612141550">
 </head>
 <body class="adm">
 <header class="top">
@@ -151,8 +151,10 @@
     <form class="stack" id="itemForm" novalidate>
       <div class="photo"><div class="t" id="prev"></div>
         <label style="flex:1"><span><span data-i18n="photo"></span> <small data-i18n="optional"></small></span><input type="file" name="file" accept="image/*"></label></div>
-      <label><span data-i18n="itemName"></span><input name="name" required data-i18n-ph="itemNamePh"></label>
-      <label><span><span data-i18n="brand"></span> <small data-i18n="optional"></small></span><input name="brand" list="brands" maxlength="40" autocapitalize="characters" data-i18n-ph="brandPh"><datalist id="brands"></datalist></label>
+      <div class="two-f">
+        <label><span data-i18n="brand"></span><input name="brand" list="brands" maxlength="40" autocapitalize="characters" data-i18n-ph="brandPh"><datalist id="brands"></datalist></label>
+        <label><span><span data-i18n="model"></span> <small data-i18n="optional"></small></span><input name="name" maxlength="60" data-i18n-ph="modelPh"></label>
+      </div>
       <label><span data-i18n="category"></span><input name="category" list="cats" required data-i18n-ph="categoryPh"><datalist id="cats"></datalist></label>
       <div><b class="lbl" data-i18n="sellHow"></b>
         <div class="seg three">
@@ -183,9 +185,9 @@
           <label><span data-i18n="costBox"></span><input name="box_cost" type="number" inputmode="decimal" min="0" step="any" data-i18n-ph="optionalPh"></label>
           <p class="margin" id="mB"></p>
         </div>
-        <label for="flvIn"><span data-i18n="flavors"></span> <small data-i18n="flavorsHint"></small></label>
-        <button type="button" class="linkbtn usevars hide" id="useVars" data-i18n="useVars"></button>
-        <div class="flv" id="flv"><input id="flvIn" enterkeyhint="done" data-i18n-ph="flavorPh" autocomplete="off" autocapitalize="words"><button type="button" class="addflv" id="addFlv" data-i18n="addFlv"></button></div>
+        <p class="boxauto hide" id="boxAuto"></p>
+        <div class="flvman" id="flvMan"><label for="flvIn"><span data-i18n="flavors"></span> <small data-i18n="flavorsHint"></small></label>
+        <div class="flv" id="flv"><input id="flvIn" enterkeyhint="done" data-i18n-ph="flavorPh" autocomplete="off" autocapitalize="words"><button type="button" class="addflv" id="addFlv" data-i18n="addFlv"></button></div></div>
         <p class="split" id="flvSplit"></p>
       </fieldset>
       <label><span><span data-i18n="desc"></span> <small data-i18n="descHint"></small></span><textarea name="description"></textarea></label>
@@ -199,9 +201,9 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612141529"></script>
-<script src="i18n.js?v=202612141529"></script>
-<script src="store.js?v=202612141529"></script>
-<script src="admin.js?v=202612141529"></script>
+<script src="config.js?v=202612141550"></script>
+<script src="i18n.js?v=202612141550"></script>
+<script src="store.js?v=202612141550"></script>
+<script src="admin.js?v=202612141550"></script>
 </body>
 </html>

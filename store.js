@@ -107,7 +107,7 @@
           const m = it.mode === "b" ? "b" : "r";
           let flavor = null;
           if (m === "r" && hasFlv(p)) { flavor = String(it.flavor || ""); if (!flavorsOf(p).some(v => v.name === flavor)) continue; }
-          const nm = (p.brand ? p.brand + " " : "") + p.name + (flavor ? " - " + flavor : "");
+          const nm = fullName(p) + (flavor ? " - " + flavor : "");
           out.push({ id: p.id, name: nm, mode: m, qty: it.qty, price: m === "b" ? p.box_price : p.price, flavor, flavors: m === "b" ? (p.box_flavors || []) : [] });
         }
         const all = ls.get("vs_orders", []);
@@ -207,6 +207,8 @@
     return m ? "https://www.facebook.com/" + m[1].replace(/^\/+/, "") : null;
   };
   // Username ng Page/account: letra, numero, tuldok (hal. usokvape, usok.vape.ph, 1000123456789)
+  // Buong pangalan: Tatak + modelo (opsyonal)
+  window.fullName = p => [p.brand, p.name].map(s => (s || "").trim()).filter(Boolean).join(" ") || "?";
   window.validMsgr = m => /^[A-Za-z0-9.]{3,50}$/.test(m || "");
   // Kapag walang sariling litrato: default na larawan ayon sa kategorya o pangalan
   const DEF_IMG = [
