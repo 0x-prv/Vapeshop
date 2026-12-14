@@ -58,15 +58,17 @@
       const cost = Math.max(0, +p.cost || 0), box_cost = Math.max(0, +p.box_cost || 0);
       if (!live) {
         const all = demoProducts();
+        const nid = p.id || "d" + Date.now();
         if (p.id) Object.assign(all.find(x => x.id === p.id), row, { cost, box_cost });
-        else all.unshift({ ...row, cost, box_cost, id: "d" + Date.now(), created_at: new Date().toISOString() });
-        ls.set("vs_products", all); return;
+        else all.unshift({ ...row, cost, box_cost, id: nid, created_at: new Date().toISOString() });
+        ls.set("vs_products", all); return nid;
       }
       let id = p.id;
       if (id) { const { error } = await sb.from("products").update(row).eq("id", id); err(error); }
       else { const { data, error } = await sb.from("products").insert(row).select("id").single(); err(error); id = data.id; }
       const { error: ce } = await sb.from("product_costs").upsert({ product_id: id, cost, box_cost, updated_at: new Date().toISOString() });
       err(ce);
+      return id;
     },
     // field: "stock" (piraso) o "box_stock" (box)
     async setStock(id, field, value) {

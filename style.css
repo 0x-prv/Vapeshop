@@ -362,3 +362,8 @@ fieldset.foot>p{margin:0;font-size:13px}
 .adminbtn:active{transform:scale(.96)}
 @media (hover:hover) and (pointer:fine){.adminbtn:hover{background:rgb(185 163 255/.26)}}
 @media(max-width:400px){.adminbtn span{display:none}.adminbtn{padding:0;width:40px;justify-content:center}}
+
+/* Item na kaka-save lang: maikling highlight para makita agad ang resulta */
+.item.justsaved{animation:justsaved 2.6s ease-out}
+@keyframes justsaved{0%,35%{box-shadow:0 0 0 2px var(--lil);background:rgb(185 163 255/.12)}100%{box-shadow:0 0 0 2px transparent}}
+@media (prefers-reduced-motion:reduce){.item.justsaved{animation:none;box-shadow:0 0 0 2px var(--lil)}}

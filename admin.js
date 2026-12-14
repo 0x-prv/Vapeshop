@@ -231,6 +231,20 @@ document.addEventListener("click", async e => {
 });
 $("scrim").onclick = closeSheet;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+// Pagkatapos mag-save: dalhin sa item na idinagdag o binago, at i-highlight para makita ang resulta.
+function showItem(id) {
+  if (!id) return;
+  const find = () => $("list").querySelector(`[data-id="${CSS.escape(id)}"]`);
+  // Kung natatago dahil sa search o filter, ibalik sa "Lahat" para makita
+  if (!find()) { aq = ""; $("aq").value = ""; filter = "all"; document.querySelector('#filt input[value="all"]').checked = true; render(); }
+  const el = find(); if (!el) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(() => {
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    el.classList.remove("justsaved"); void el.offsetWidth; el.classList.add("justsaved");
+    setTimeout(() => el.classList.remove("justsaved"), 2600);
+  }, 320); // hintayin munang magsara ang form
+}
 $("aq").addEventListener("input", e => { aq = e.target.value.trim(); render(); });
 $("filt").addEventListener("change", e => { filter = e.target.value; render(); });
 $("itemForm").elements.name.addEventListener("input", () => { if (!image) showPrev(); });
@@ -270,8 +284,10 @@ $("itemForm").addEventListener("submit", async e => {
   $("itemErr").textContent = err; if (err) return;
   const btn = $("saveItem"); btn.disabled = true; btn.textContent = t("saving");
   try {
-    await Store.saveProduct({ ...v, id: editing?.id, description: f.description.value.trim(), image, active: f.active.checked });
-    closeSheet(); toast(editing ? t("updated") : t("addedItem")); load();
+    const savedId = await Store.saveProduct({ ...v, id: editing?.id, description: f.description.value.trim(), image, active: f.active.checked });
+    const wasEdit = !!editing;
+    closeSheet(); toast(wasEdit ? t("updated") : t("addedItem"));
+    await load(); showItem(savedId);
   } catch (x) { $("itemErr").textContent = t("notSaved", { e: x.message }); }
   btn.disabled = false; btn.textContent = t("save");
 });
