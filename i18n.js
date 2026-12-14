@@ -52,7 +52,7 @@
       boxContents: "Laman ng bawat box (laging balance ang flavors)", boxTag: "Box · 10 pcs", alsoBox: "Box {x}",
       boxesLeft: "{n} box na lang", mBox: "Box (10 pcs)", mFlavors: "Flavors bawat box",
       // Admin
-      inventory: "Inventory", seeShop: "Shop", adminMode: "You're signed in as admin", backAdmin: "Back to admin", adminMode: "Naka-login ka bilang admin", backAdmin: "Bumalik sa admin",
+      inventory: "Inventory", seeShop: "Shop", adminMode: "You're signed in as admin", backAdmin: "Back to admin", adminLabel: "Admin dashboard", viewShop: "View shop", openMenu: "Open menu", adminMode: "Naka-login ka bilang admin", backAdmin: "Bumalik sa admin", adminLabel: "Admin dashboard", viewShop: "Tingnan ang shop", openMenu: "Buksan ang menu",
       loginTitle: "Admin login", loginText: "Gamitin ang email at password na ginawa mo sa Supabase (Authentication → Users).",
       password: "Password", login: "Mag-login", loginErr: "Mali ang email o password. Subukan ulit.", notAdmin: "Walang admin access ang account na ito.",
       lockedTitle: "Admin lang ang puwede dito", backToShop: "Bumalik sa shop",

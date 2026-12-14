@@ -11,10 +11,45 @@
 </head>
 <body class="adm">
 <header class="top">
-  <h1 data-i18n="inventory">Inventory</h1>
+  <button class="menubtn hide" id="menuBtn" aria-controls="side" aria-expanded="false" data-i18n-aria="openMenu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    <i class="dot hide" id="menuDot"></i>
+  </button>
+  <h1 id="secTitle" data-i18n="inventory">Inventory</h1>
   <button class="lang"></button>
   <a class="btn ghost" href="index.html" id="toShop" style="display:grid;place-items:center;text-decoration:none;min-height:40px;padding:0 16px;font-size:14px" data-i18n="seeShop"></a>
 </header>
+
+<!-- Sidebar: nakapirmi sa kaliwa sa computer, drawer sa phone -->
+<div class="sidescrim" id="sideScrim"></div>
+<aside class="side hide" id="side" aria-label="Admin">
+  <div class="brand">
+    <b id="sideShop">Vape Shop</b>
+    <span data-i18n="adminLabel"></span>
+  </div>
+  <nav class="snav">
+    <button data-tab="items" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>
+      <span data-i18n="tabItems"></span></button>
+    <button data-tab="orders" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+      <span data-i18n="tabOrders"></span><em class="badge hide" id="newCount">0</em></button>
+    <button data-tab="sales" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      <span data-i18n="tabSales"></span></button>
+    <button data-tab="settings" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <span data-i18n="tabSettings"></span></button>
+  </nav>
+  <div class="sfoot">
+    <a href="index.html" class="slink">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      <span data-i18n="viewShop"></span></a>
+    <button class="slink hide" type="button" id="logout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
+      <span data-i18n="logout"></span></button>
+  </div>
+</aside>
 
 <main>
   <div class="login hide" id="locked">
@@ -34,7 +69,6 @@
 
   <div id="app" class="hide">
     <div class="demo hide" id="demoNote" style="margin:12px 0 0" data-i18n="demoAdmin"></div>
-    <nav class="tabs"><button aria-pressed="true" data-tab="items" data-i18n="tabItems"></button><button aria-pressed="false" data-tab="orders"><span data-i18n="tabOrders"></span><em class="badge hide" id="newCount">0</em></button><button aria-pressed="false" data-tab="sales" data-i18n="tabSales"></button><button aria-pressed="false" data-tab="settings" data-i18n="tabSettings"></button></nav>
 
     <section id="tab-items">
       <form class="msgr" id="msgrForm" novalidate>
@@ -96,7 +130,6 @@
           <p class="err" id="footErr"></p>
         </fieldset>
         <button class="btn wide" type="submit" data-i18n="saveSettings"></button>
-        <button class="btn wide ghost hide" type="button" id="logout" data-i18n="logout"></button>
       </form>
     </section>
   </div>

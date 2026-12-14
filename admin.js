@@ -36,12 +36,23 @@ function render() {
       </div>
     </div>`).join("") : `<p class="empty">${items.length ? t("noMatchShort") : t("noItems")}</p>`;
 }
+// ---- Sidebar
+const TAB_KEY = { items: "tabItems", orders: "tabOrders", sales: "tabSales", settings: "tabSettings" };
+function setTitle() { if (!$("app").classList.contains("hide")) $("secTitle").textContent = t(TAB_KEY[tab]); }
+function openSide(on) {
+  document.body.classList.toggle("side-on", on);
+  $("menuBtn").setAttribute("aria-expanded", on);
+  if (on) $("side").querySelector("[aria-pressed=true]")?.focus();
+}
+$("sideScrim").onclick = () => openSide(false);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("side-on")) openSide(false); });
+
 // ---- Orders
 let tab = "items", orders = [], ofilter = "new";
 const when = d => new Date(d).toLocaleString(getLang() === "en" ? "en-PH" : "fil-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 function renderOrders() {
   const n = orders.filter(o => o.status === "new").length;
-  $("newCount").textContent = n; $("newCount").classList.toggle("hide", !n);
+  $("newCount").textContent = n; $("newCount").classList.toggle("hide", !n); $("menuDot").classList.toggle("hide", !n);
   document.querySelectorAll("#ofilt [data-cnt]").forEach(el => { el.textContent = orders.filter(o => o.status === el.dataset.cnt).length; });
   const list = orders.filter(o => o.status === ofilter);
   $("olist").innerHTML = list.length ? list.map(o => {
@@ -188,9 +199,11 @@ document.addEventListener("click", async e => {
   if (row && b.dataset.st) bump(row.dataset.id, b.dataset.f, +b.dataset.st);
   else if (b.dataset.rmf !== undefined) { flavors.splice(+b.dataset.rmf, 1); drawFlavors(); }
   else if (row && "edit" in b.dataset) openItem(byId(row.dataset.id));
+  else if (b.id === "menuBtn") openSide(!document.body.classList.contains("side-on"));
   else if (b.dataset.tab) {
     tab = b.dataset.tab;
-    document.querySelectorAll("[data-tab]").forEach(t => t.setAttribute("aria-pressed", t === b));
+    document.querySelectorAll("[data-tab]").forEach(t => { t.setAttribute("aria-pressed", t === b); t.toggleAttribute("aria-current", t === b); });
+    setTitle(); openSide(false); window.scrollTo(0, 0);
     for (const k of ["items", "orders", "sales", "settings"]) $("tab-" + k).classList.toggle("hide", tab !== k);
     $("addBtn").classList.toggle("hide", tab !== "items");
     if (tab === "orders") loadOrders(); else if (tab === "items") load(); else if (tab === "sales") { loadOrders(); load(); }
@@ -325,17 +338,21 @@ function lock(key) {
 
 async function start() {
   $("loginForm").classList.add("hide"); $("app").classList.remove("hide"); $("addBtn").classList.remove("hide");
+  // Ipakita ang sidebar at menu kapag admin na
+  document.body.classList.add("app-on"); $("side").classList.remove("hide"); $("menuBtn").classList.remove("hide");
+  delete $("secTitle").dataset.i18n; setTitle();
   if (!Store.live) $("demoNote").classList.remove("hide"); else $("logout").classList.remove("hide");
   load(); loadOrders();
   try {
     const s = await Store.settings(), f = $("setForm");
+    $("sideShop").textContent = s.shop_name || "Vape Shop";
     for (const k of ["shop_name", "messenger", "tagline", "note", "terms", "refund", "facebook"]) f[k].value = s[k] || "";
     for (const k of ["show_terms", "show_refund", "show_facebook"]) f[k].checked = !!s[k];
     testLink(s.messenger);
   } catch {}
 }
 document.addEventListener("langchange", () => {
-  render(); renderOrders(); renderSales(); drawMargin(); testLink(lastMsgr); drawFlavors(); if (lockKey) $("lockedText").textContent = t(lockKey);
+  render(); renderOrders(); renderSales(); drawMargin(); setTitle(); testLink(lastMsgr); drawFlavors(); if (lockKey) $("lockedText").textContent = t(lockKey);
   if ($("sheet").classList.contains("on")) { $("sheetT").textContent = editing ? t("editItemT") : t("newItemT"); if (!$("delItem").dataset.sure) $("delItem").textContent = t("del"); }
 });
 // Walang makikita sa admin hangga't hindi napapatunayang admin
