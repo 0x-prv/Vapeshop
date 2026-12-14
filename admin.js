@@ -36,6 +36,38 @@ function render() {
       </div>
     </div>`).join("") : `<p class="empty">${items.length ? t("noMatchShort") : t("noItems")}</p>`;
 }
+// ---- Orders
+let tab = "items", orders = [], ofilter = "new";
+const when = d => new Date(d).toLocaleString(getLang() === "en" ? "en-PH" : "fil-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+function renderOrders() {
+  const n = orders.filter(o => o.status === "new").length;
+  $("newCount").textContent = n; $("newCount").classList.toggle("hide", !n);
+  const list = orders.filter(o => o.status === ofilter);
+  $("olist").innerHTML = list.length ? list.map(o => {
+    const c = o.customer || {};
+    return `<article class="order ${o.status}" data-oid="${esc(o.id)}">
+      <header><b>#${esc(o.code)}</b><span class="mute">${when(o.created_at)}</span></header>
+      <div class="who"><b>${esc(c.name)}</b> · <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a><br>
+        <span class="mute">${c.mode === "Pick-up" ? t("pickup") : t("delivery")}${c.address ? ` · ${esc(c.address)}` : ""} · ${c.pay === "GCash" ? "GCash" : t("cash")}</span>
+        ${c.notes ? `<br><span class="mute">${t("notes")}: ${esc(c.notes)}</span>` : ""}</div>
+      <ul>${(o.items || []).map(i => `<li><span>${i.qty} × ${esc(i.name)}${i.mode === "b" ? ` <span class="tagbox">${t("boxTag")}</span>` : ""}
+        ${i.mode === "b" && i.flavors?.length ? `<small class="mute">${esc(splitText(i.flavors))}</small>` : ""}</span><b>${peso(i.price * i.qty)}</b></li>`).join("")}</ul>
+      <div class="ot"><span>${t("total")}</span><b>${peso(o.total)}</b></div>
+      <div class="oacts">${o.status === "new"
+        ? `<button class="btn" data-os="confirmed">${t("oConfirm")}</button><button class="btn ghost" data-os="cancelled">${t("oCancel")}</button>`
+        : o.status === "confirmed"
+        ? `<span class="mute">${t("oStockOut")}</span><button class="btn ghost" data-os="cancelled" data-sure="0">${t("oCancelRestore")}</button>`
+        : `<button class="btn ghost" data-os="new">${t("oReopen")}</button>`}</div>
+    </article>`; }).join("") : `<p class="empty">${t(ofilter === "new" ? "oEmptyNew" : "oEmpty")}</p>`;
+}
+async function loadOrders() {
+  try { orders = await Store.orders(); renderOrders(); }
+  catch (err) { $("olist").innerHTML = `<p class="empty">${t("oLoadFail")}</p>`; }
+}
+$("ofilt").addEventListener("change", e => { ofilter = e.target.value; renderOrders(); });
+// Tingnan kung may bagong order kada 30 segundo habang bukas ang admin
+setInterval(() => { if (!document.hidden && !$("app").classList.contains("hide")) loadOrders(); }, 30000);
+
 async function load() {
   try { items = await Store.products(true); render(); }
   catch (e) { $("list").innerHTML = `<p class="empty">${esc(t("cantLoad", { e: e.message }))}</p>`; }
@@ -115,10 +147,22 @@ document.addEventListener("click", async e => {
   else if (b.dataset.rmf !== undefined) { flavors.splice(+b.dataset.rmf, 1); drawFlavors(); }
   else if (row && "edit" in b.dataset) openItem(byId(row.dataset.id));
   else if (b.dataset.tab) {
+    tab = b.dataset.tab;
     document.querySelectorAll("[data-tab]").forEach(t => t.setAttribute("aria-pressed", t === b));
-    $("tab-items").classList.toggle("hide", b.dataset.tab !== "items");
-    $("tab-settings").classList.toggle("hide", b.dataset.tab !== "settings");
-    $("addBtn").classList.toggle("hide", b.dataset.tab !== "items");
+    for (const k of ["items", "orders", "settings"]) $("tab-" + k).classList.toggle("hide", tab !== k);
+    $("addBtn").classList.toggle("hide", tab !== "items");
+    if (tab === "orders") loadOrders(); else if (tab === "items") load();
+  }
+  else if (b.dataset.os) {
+    const card = b.closest(".order"), id = card.dataset.oid, st = b.dataset.os;
+    // Tap ulit para sigurado sa pag-cancel ng kumpirmadong order (ibabalik ang stock)
+    if (b.dataset.sure === "0") { b.dataset.sure = "1"; b.textContent = t("oSure"); return; }
+    card.querySelectorAll("button").forEach(x => x.disabled = true);
+    try {
+      await Store.setOrderStatus(id, st);
+      toast(st === "confirmed" ? t("oDoneConfirm") : st === "cancelled" ? t("oDoneCancel") : t("oDoneReopen"));
+      await Promise.all([loadOrders(), load()]);
+    } catch (err) { toast(err.message); card.querySelectorAll("button").forEach(x => x.disabled = false); }
   }
   else if (b.id === "addBtn") openItem(null);
   else if (b.id === "closeSheet") closeSheet();
@@ -220,7 +264,7 @@ function lock(key) {
 async function start() {
   $("loginForm").classList.add("hide"); $("app").classList.remove("hide"); $("addBtn").classList.remove("hide");
   if (!Store.live) $("demoNote").classList.remove("hide"); else $("logout").classList.remove("hide");
-  load();
+  load(); loadOrders();
   try {
     const s = await Store.settings(), f = $("setForm");
     for (const k of ["shop_name", "messenger", "tagline", "note"]) f[k].value = s[k] || "";
@@ -228,7 +272,7 @@ async function start() {
   } catch {}
 }
 document.addEventListener("langchange", () => {
-  render(); testLink(lastMsgr); drawFlavors(); if (lockKey) $("lockedText").textContent = t(lockKey);
+  render(); renderOrders(); testLink(lastMsgr); drawFlavors(); if (lockKey) $("lockedText").textContent = t(lockKey);
   if ($("sheet").classList.contains("on")) { $("sheetT").textContent = editing ? t("editItemT") : t("newItemT"); if (!$("delItem").dataset.sure) $("delItem").textContent = t("del"); }
 });
 // Walang makikita sa admin hangga't hindi napapatunayang admin

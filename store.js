@@ -77,6 +77,44 @@
       if (!live) { ls.set("vs_settings", row); return; }
       const { error } = await sb.from("settings").upsert({ id: 1, ...row }); err(error);
     },
+    // ---- Orders
+    // items: [{id, mode: "r"|"b", qty}]. Sa Supabase, ang presyo ay kinukuha ng database.
+    async placeOrder(code, customer, items) {
+      if (!live) {
+        const prods = demoProducts(), out = [];
+        for (const it of items) {
+          const p = prods.find(x => x.id === it.id); if (!p) continue;
+          const m = it.mode === "b" ? "b" : "r";
+          out.push({ id: p.id, name: p.name, mode: m, qty: it.qty, price: m === "b" ? p.box_price : p.price, flavors: m === "b" ? (p.box_flavors || []) : [] });
+        }
+        const all = ls.get("vs_orders", []);
+        all.unshift({ id: "o" + Date.now(), code, status: "new", customer, items: out, total: out.reduce((a, i) => a + i.price * i.qty, 0), created_at: new Date().toISOString() });
+        ls.set("vs_orders", all.slice(0, 300)); return code;
+      }
+      const { data, error } = await sb.rpc("place_order", { p_code: code, p_customer: customer, p_items: items }); err(error); return data;
+    },
+    async orders() {
+      if (!live) return ls.get("vs_orders", []);
+      const { data, error } = await sb.from("orders").select("*").order("created_at", { ascending: false }).limit(300); err(error); return data || [];
+    },
+    // new → confirmed: bawas stock. confirmed → cancelled/new: ibalik ang stock.
+    async setOrderStatus(id, status) {
+      if (!live) {
+        const all = ls.get("vs_orders", []), o = all.find(x => x.id === id); if (!o || o.status === status) return;
+        const sign = status === "confirmed" ? -1 : o.status === "confirmed" ? 1 : 0;
+        if (sign) {
+          const prods = demoProducts();
+          for (const it of o.items) { const p = prods.find(x => x.id === it.id); if (!p) continue; const f = it.mode === "b" ? "box_stock" : "stock"; p[f] = Math.max(0, (p[f] | 0) + sign * it.qty); }
+          ls.set("vs_products", prods);
+        }
+        o.status = status; ls.set("vs_orders", all); return;
+      }
+      const { error } = await sb.rpc("set_order_status", { p_id: id, p_status: status }); err(error);
+    },
+    async deleteOrder(id) {
+      if (!live) { ls.set("vs_orders", ls.get("vs_orders", []).filter(x => x.id !== id)); return; }
+      const { error } = await sb.from("orders").delete().eq("id", id); err(error);
+    },
     async session() {
       if (!live) return { demo: true };
       const { data } = await sb.auth.getSession(); return data.session;
@@ -110,6 +148,8 @@
     const n = flavors.length; if (!n) return [];
     return flavors.map((f, i) => [f, Math.floor(BOX_QTY / n) + (i < BOX_QTY % n ? 1 : 0)]).filter(([, c]) => c > 0);
   };
+  // Maikling order code na madaling basahin (walang 0/O, 1/I)
+  window.orderCode = () => { const A = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; let c = ""; const r = crypto.getRandomValues(new Uint8Array(5)); for (const x of r) c += A[x % A.length]; return c; };
   window.splitText = flavors => boxSplit(flavors).map(([f, c]) => `${f} ×${c}`).join(", ");
 
   // Shared helpers

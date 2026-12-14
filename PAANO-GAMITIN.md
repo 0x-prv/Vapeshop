@@ -112,6 +112,20 @@ Sa bawat item, pipiliin mo sa **Paano ibebenta?**:
 
 Kung nauna mo nang na-run ang `setup.sql`, i-run mo ulit ang bagong `setup.sql`. Idadagdag lang nito ang box columns at hindi mabubura ang mga item mo.
 
+## Orders at stock
+
+Bawat checkout ay napupunta sa **Orders** tab ng admin. May pulang numero sa tab kapag may bagong order.
+
+1. Darating ang order sa Messenger na may **Order #CODE** (hal. `Order #7CKTV`). Ito rin ang code na makikita mo sa Orders tab.
+2. Kausapin ang buyer sa Messenger para kumpirmahin ang order.
+3. Sa **Orders → Bago**, pindutin ang **Kumpirmado**. **Awtomatikong mababawas ang stock** (piraso o box).
+4. Kapag hindi natuloy, pindutin ang **Kanselahin**. Walang mababawas.
+5. Kapag nakumpirma na pero na-cancel pala, pumunta sa **Kumpirmado** at pindutin ang **Kanselahin at ibalik ang stock** (dalawang tap).
+
+Hindi nababawasan ang stock sa checkout pa lang, para hindi maubos ang stock dahil sa mga order na hindi natuloy.
+Ang presyo sa Orders ay galing sa database, kaya hindi ito mababago ng buyer.
+Kung na-run mo na ang lumang `setup.sql`, i-run ang `orders.sql` sa SQL Editor para magkaroon ng Orders.
+
 ## English at Tagalog
 
 - May **EN / TL** button sa itaas ng shop, ng admin, at ng 18+ na tanong. Natatandaan ng phone ang napiling wika.
@@ -123,8 +137,7 @@ Kung nauna mo nang na-run ang `setup.sql`, i-run mo ulit ang bagong `setup.sql`.
 
 ## Paalala
 
-- **Ang stock ay hindi kusang bumababa** kapag may order (dahil sa Messenger natatapos ang order).
-  Pagkatapos mong kumpirmahin ang order, bawasan ang stock sa admin gamit ang **−** button.
+- **Nababawas ang stock kapag pinindot mo ang Kumpirmado** sa Orders tab, hindi sa checkout. Puwede mo ring baguhin ang stock nang mano-mano gamit ang **−/+** sa Mga item.
 - Kapag 0 ang stock, "Ubos na" ang lalabas at hindi ito mabibili. Kapag 5 pababa, may babala.
 - Para itago ang item nang hindi binubura: I-edit → alisin ang check sa **Ipakita sa shop**.
 - Habang blangko ang `config.js`, **demo mode** ang site: sample items, at naka-save lang sa browser mo.

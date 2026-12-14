@@ -160,9 +160,9 @@ function draw(arg) {
   }
 }
 
-function buildMessage(f) {
-  const lines = cartLines(), tot = lines.reduce((a, l) => a + lineTotal(l), 0);
-  return [t("mHi", { shop: settings.shop_name }), "",
+function buildMessage(f, lines = cartLines(), code = "") {
+  const tot = lines.reduce((a, l) => a + lineTotal(l), 0);
+  return [t("mHi", { shop: settings.shop_name }), ...(code ? [`Order #${code}`] : []), "",
     ...lines.flatMap(l => l.mode === "b"
       ? [`• ${l.qty} × ${l.p.name} — ${t("mBox")} — ${peso(lineTotal(l))}`, ...(l.p.box_flavors.length ? [`   ${t("mFlavors")}: ${splitText(l.p.box_flavors)}`] : [])]
       : [`• ${l.qty} × ${l.p.name} — ${peso(lineTotal(l))}`]), "",
@@ -201,16 +201,22 @@ document.addEventListener("submit", async e => {
   const err = !f.name ? t("errName") : !/^(\+?63|0)9\d{2}[\s-]?\d{3}[\s-]?\d{4}$/.test(f.phone) ? t("errPhone") : f.mode === "Delivery" && !f.address ? t("errAddr") : "";
   $("coErr").textContent = err; if (err) return;
   if (!canOrder()) { $("coErr").textContent = t("notAccepting"); return; }
-  info = f; lastOrder = f; try { localStorage.setItem("vs_info", JSON.stringify({ ...f, notes: "" })); } catch {}
-  const msg = buildMessage(f);
-  await copy(msg); // reserba: kung hindi lumabas ang text sa Messenger, paste na lang
+  const lines = cartLines(), code = orderCode();
+  info = f; lastOrder = { f, lines, code }; try { localStorage.setItem("vs_info", JSON.stringify({ ...f, notes: "" })); } catch {}
+  const msg = buildMessage(f, lines, code);
+  copy(msg); // reserba: kung hindi lumabas ang text sa Messenger, paste na lang
+  const btn = e.target.querySelector("[type=submit]"); btn.disabled = true;
+  // I-save ang order sa admin (Orders tab). Hindi nito pinipigilan ang Messenger kahit pumalya.
+  const customer = { name: f.name, phone: f.phone, mode: f.mode, address: f.mode === "Delivery" ? f.address : "", pay: f.pay, notes: f.notes || "" };
+  await Promise.race([
+    Store.placeOrder(code, customer, lines.map(l => ({ id: l.p.id, mode: l.mode, qty: l.qty }))).catch(() => null),
+    new Promise(r => setTimeout(r, 5000))
+  ]);
   view = "send"; draw(msg);
   const mid = messengerId(settings.messenger);
-  {
-    // Diretso sa Messenger ng shop, naka-type na ang order. Send na lang ang pipindutin ng buyer.
-    cart = {}; saveCart(); updateBar();
-    location.href = msgrLink(mid, msg);
-  }
+  // Diretso sa Messenger ng shop, naka-type na ang order. Send na lang ang pipindutin ng buyer.
+  cart = {}; saveCart(); updateBar();
+  location.href = msgrLink(mid, msg);
 });
 
 // Pagpalit ng wika: i-render ulit ang lahat ng galing sa script
@@ -223,7 +229,7 @@ document.addEventListener("langchange", () => {
   if (!loaded) return;
   applySettings(); renderChips(); renderGrid(); updateBar();
   if (!$("sheet").classList.contains("on")) return;
-  if (view === "send" && lastOrder) viewArg = buildMessage(lastOrder);
+  if (view === "send" && lastOrder) viewArg = buildMessage(lastOrder.f, lastOrder.lines, lastOrder.code);
   draw();
 });
 
