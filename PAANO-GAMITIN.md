@@ -137,6 +137,14 @@ Sa **Admin → Settings → Footer ng website**:
 
 Kung na-run mo na ang lumang `setup.sql`, i-run ang `footer.sql` sa SQL Editor.
 
+## Announcement (tumatakbong text sa itaas)
+
+- **Settings → Announcement**: isulat ang text (hanggang 200 letra), hal. sale o oras ng pickup, tapos i-check ang **Ipakita sa itaas ng shop** at **I-save**.
+- Tatakbo ito pakaliwa sa pinakaitaas ng shop. Hihinto ito kapag pinindot o tinutukan ng mouse.
+- Kapag naka-login ka bilang admin, may **Admin** button sa header ng shop para bumalik sa dashboard. Hindi ito nakikita ng buyers.
+
+Kung na-run mo na ang lumang `setup.sql`, i-run ang `announce.sql` sa SQL Editor.
+
 ## Tatak (brand)
 
 - Sa bawat item, may **Tatak** (opsyonal), hal. BL+CK.

@@ -8,7 +8,7 @@
 <meta name="description" content="Order online and send your order on Messenger. Mag-order online at ipadala sa Messenger.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=202612141333">
+<link rel="stylesheet" href="style.css?v=202612141341">
 </head>
 <body>
 
@@ -25,10 +25,13 @@
 </div>
 
 <!-- Lalabas lang kapag naka-login ang admin sa browser na ito -->
-<div class="adminbar hide" id="adminBar"><span data-i18n="adminMode"></span><a href="admin.html" data-i18n="backAdmin"></a></div>
+<div class="announce hide" id="announce" role="region" data-i18n-aria="annAria"><div class="track" id="annTrack"></div></div>
 
 <header class="top">
   <h1 id="shopName">Vape Shop</h1>
+  <a class="adminbtn hide" id="adminBtn" href="admin.html" data-i18n-aria="backAdmin">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span>Admin</span></a>
   <button class="lang"></button>
   <button class="cartbtn" id="openCart" data-i18n-aria="openCart">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
@@ -65,9 +68,9 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612141333"></script>
-<script src="i18n.js?v=202612141333"></script>
-<script src="store.js?v=202612141333"></script>
-<script src="shop.js?v=202612141333"></script>
+<script src="config.js?v=202612141341"></script>
+<script src="i18n.js?v=202612141341"></script>
+<script src="store.js?v=202612141341"></script>
+<script src="shop.js?v=202612141341"></script>
 </body>
 </html>

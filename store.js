@@ -17,7 +17,7 @@
     ["Tobacco Classic 30ml", "E-liquid", 320, 8, "Klasikong tobacco na lasa. 30ml."],
     ["Lanyard at Case", "Accessories", 150, 25, "Pang-sabit at protective case para sa pod."]
   ];
-  const DEF_SET = { shop_name: "Usok Vape Shop", messenger: "", tagline: "", note: "", terms: "", refund: "", facebook: "", show_terms: false, show_refund: false, show_facebook: false };
+  const DEF_SET = { shop_name: "Usok Vape Shop", messenger: "", tagline: "", note: "", terms: "", refund: "", facebook: "", show_terms: false, show_refund: false, show_facebook: false, announcement: "", show_announcement: false };
 
   const ls = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -87,7 +87,8 @@
     async saveSettings(s) {
       const row = { shop_name: s.shop_name, messenger: s.messenger, tagline: s.tagline, note: s.note,
         terms: String(s.terms || "").slice(0, 20000), refund: String(s.refund || "").slice(0, 20000), facebook: s.facebook || "",
-        show_terms: !!s.show_terms, show_refund: !!s.show_refund, show_facebook: !!s.show_facebook };
+        show_terms: !!s.show_terms, show_refund: !!s.show_refund, show_facebook: !!s.show_facebook,
+        announcement: String(s.announcement || "").replace(/\s+/g, " ").trim().slice(0, 200), show_announcement: !!s.show_announcement };
       if (!live) { ls.set("vs_settings", row); return; }
       const { error } = await sb.from("settings").upsert({ id: 1, ...row }); err(error);
     },

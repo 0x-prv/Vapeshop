@@ -279,13 +279,14 @@ $("itemForm").addEventListener("submit", async e => {
 $("setForm").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target, s = Object.fromEntries(new FormData(f)); for (const k in s) s[k] = String(s[k]).trim();
-  for (const k of ["show_terms", "show_refund", "show_facebook"]) s[k] = f[k].checked;
+  for (const k of ["show_terms", "show_refund", "show_facebook", "show_announcement"]) s[k] = f[k].checked;
   s.messenger = messengerId(s.messenger);
   if (!s.shop_name) { toast(t("needShopName")); return; }
   if (!checkMsgr(s.messenger, $("setTest"), f.messenger)) return;
   // Footer: hindi puwedeng i-on ang blangko, at dapat Facebook link talaga
   const fe = $("footErr"); fe.textContent = "";
   const fb = fbLink(s.facebook);
+  if (s.show_announcement && !s.announcement) { toast(t("annEmpty")); f.announcement.focus(); return; }
   const ferr = fb === null ? t("fbInvalid") : s.show_facebook && !fb ? t("fbEmpty")
     : s.show_terms && !s.terms ? t("termsEmpty") : s.show_refund && !s.refund ? t("refundEmpty") : "";
   if (ferr) { fe.textContent = ferr; toast(ferr); return; }
@@ -347,8 +348,8 @@ async function start() {
   try {
     const s = await Store.settings(), f = $("setForm");
     $("sideShop").textContent = s.shop_name || "Vape Shop";
-    for (const k of ["shop_name", "messenger", "tagline", "note", "terms", "refund", "facebook"]) f[k].value = s[k] || "";
-    for (const k of ["show_terms", "show_refund", "show_facebook"]) f[k].checked = !!s[k];
+    for (const k of ["shop_name", "messenger", "tagline", "note", "terms", "refund", "facebook", "announcement"]) f[k].value = s[k] || "";
+    for (const k of ["show_terms", "show_refund", "show_facebook", "show_announcement"]) f[k].checked = !!s[k];
     testLink(s.messenger);
   } catch {}
 }

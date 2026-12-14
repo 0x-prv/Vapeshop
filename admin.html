@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>Admin · Inventory</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=202612141333">
+<link rel="stylesheet" href="style.css?v=202612141341">
 </head>
 <body class="adm">
 <header class="top">
@@ -119,6 +119,13 @@
         <p class="mute" id="setTest" style="margin:0"></p>
 
         <fieldset class="mode foot">
+          <legend data-i18n="annHead"></legend>
+          <p class="mute" data-i18n="annHint"></p>
+          <label><span data-i18n="annLabel"></span> <small data-i18n="annMax"></small><textarea name="announcement" rows="2" maxlength="200" data-i18n-ph="annPh"></textarea></label>
+          <label class="switch"><input type="checkbox" name="show_announcement"> <span data-i18n="showAnn"></span></label>
+        </fieldset>
+
+        <fieldset class="mode foot">
           <legend data-i18n="footHead"></legend>
           <p class="mute" data-i18n="footHint"></p>
           <label><span data-i18n="fbLabel"></span> <small data-i18n="fbHint"></small><input name="facebook" autocapitalize="none" autocorrect="off" inputmode="url" placeholder="facebook.com/usokvape"></label>
@@ -185,9 +192,9 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612141333"></script>
-<script src="i18n.js?v=202612141333"></script>
-<script src="store.js?v=202612141333"></script>
-<script src="admin.js?v=202612141333"></script>
+<script src="config.js?v=202612141341"></script>
+<script src="i18n.js?v=202612141341"></script>
+<script src="store.js?v=202612141341"></script>
+<script src="admin.js?v=202612141341"></script>
 </body>
 </html>

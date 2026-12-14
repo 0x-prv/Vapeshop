@@ -207,3 +207,8 @@ grant execute on function set_order_status(uuid, text) to authenticated;
 -- ===== TATAK (BRAND) =====
 -- Ligtas i-run ulit. Walang binubura na data.
 alter table products add column if not exists brand text not null default '';
+
+-- ===== ANNOUNCEMENT (tumatakbong text sa itaas ng shop) =====
+-- Ligtas i-run ulit. Idinadagdag lang ang columns; walang binubura.
+alter table settings add column if not exists announcement text not null default '';
+alter table settings add column if not exists show_announcement boolean not null default false;

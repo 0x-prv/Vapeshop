@@ -338,3 +338,27 @@ fieldset.foot>p{margin:0;font-size:13px}
 .blbl{flex:none;font-size:12px;font-weight:700;color:var(--mute);padding-right:2px}
 .chip.sm{min-height:34px;font-size:13px;padding-inline:14px}
 .brandtag{color:var(--lil);font-weight:800}
+
+/* Announcement (marquee) sa pinakaitaas */
+.announce{overflow:hidden;background:var(--lil);color:var(--lil-ink);font-size:13px;font-weight:800;padding-top:env(safe-area-inset-top,0px);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent)}
+.announce.hide{display:none}
+.announce .track{display:flex;width:max-content;animation:marquee 20s linear infinite}
+.announce span{flex:none;padding:9px 56px 9px 0;white-space:nowrap}
+.announce span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55;margin:0 12px 2px 0;vertical-align:middle}
+@keyframes marquee{to{transform:translateX(-50%)}}
+.announce:active .track{animation-play-state:paused}
+@media (hover:hover) and (pointer:fine){.announce:hover .track{animation-play-state:paused}}
+@media (prefers-reduced-motion:reduce){
+  .announce{-webkit-mask-image:none;mask-image:none}
+  .announce .track{animation:none;width:auto}
+  .announce span{white-space:normal;padding:9px 20px}
+  .announce span[aria-hidden]{display:none}
+}
+/* Admin button sa header (admin lang ang nakakakita) */
+.adminbtn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:999px;background:rgb(185 163 255/.16);color:var(--lil);font-size:13px;font-weight:800;text-decoration:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.adminbtn svg{width:16px;height:16px}
+.adminbtn.hide{display:none}
+.adminbtn:active{transform:scale(.96)}
+@media (hover:hover) and (pointer:fine){.adminbtn:hover{background:rgb(185 163 255/.26)}}
+@media(max-width:400px){.adminbtn span{display:none}.adminbtn{padding:0;width:40px;justify-content:center}}

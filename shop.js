@@ -250,6 +250,17 @@ function applySettings() {
     ...(settings.show_refund && settings.refund ? [`<button type="button" data-policy="refund">${t("refundLabel")}</button>`] : [])
   ];
   $("flinks").innerHTML = links.join(""); $("flinks").classList.toggle("hide", !links.length);
+  renderAnnounce();
+}
+// Announcement: tumatakbong text (marquee). Dalawang kopya para tuloy-tuloy ang ikot.
+function renderAnnounce() {
+  const txt = settings.show_announcement ? String(settings.announcement || "").trim() : "";
+  const bar = $("announce"), tr = $("annTrack");
+  bar.classList.toggle("hide", !txt);
+  if (!txt) { tr.innerHTML = ""; return; }
+  tr.innerHTML = `<span>${esc(txt)}</span><span aria-hidden="true">${esc(txt)}</span>`;
+  // Parehong bilis kahit mahaba o maikli ang text (~45px bawat segundo)
+  requestAnimationFrame(() => { const w = tr.firstElementChild.offsetWidth; tr.style.animationDuration = Math.max(8, w / 45) + "s"; });
 }
 document.addEventListener("langchange", () => {
   if (!loaded) return;
@@ -269,10 +280,10 @@ document.addEventListener("langchange", () => {
   }
   loaded = true;
   applySettings(); cleanCart(); renderChips(); renderBrands(); renderGrid(); updateBar();
-  // Admin lang: "Bumalik sa admin". Walang session ang buyer, kaya hindi ito lalabas sa kanila.
+  // Admin lang: button papuntang admin sa header. Walang session ang buyer, kaya hindi ito lalabas sa kanila.
   try {
     const s = await Store.session();
-    if (s && await Store.isAdmin()) $("adminBar").classList.remove("hide");
+    if (s && await Store.isAdmin()) $("adminBtn").classList.remove("hide");
   } catch {}
 })();
 }
