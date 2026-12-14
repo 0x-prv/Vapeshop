@@ -10,7 +10,7 @@ const isLow = p => (hasRetail(p) && p.stock > 0 && p.stock <= 5) || (hasBox(p) &
 const isOut = p => !canBuy(p);
 function stepper(p, field, label) {
   return `<span class="mute sl">${label}</span>
-    <div class="qty"><button data-st="-1" data-f="${field}" aria-label="${esc(t("lessStock", { x: p.name }))}">−</button><span>${p[field]}</span><button data-st="1" data-f="${field}" aria-label="${esc(t("moreStock", { x: p.name }))}">+</button></div>`;
+    <div class="qty"><button data-st="-1" data-f="${field}" aria-label="${esc(t("lessStock", { x: p.name }))}">−</button><input class="stin" type="number" inputmode="numeric" min="0" step="1" enterkeyhint="done" data-f="${field}" value="${p[field]}" aria-label="${esc(t("typeStock", { x: p.name }))}"><button data-st="1" data-f="${field}" aria-label="${esc(t("moreStock", { x: p.name }))}">+</button></div>`;
 }
 function render() {
   $("sTotal").textContent = items.length;
@@ -136,6 +136,18 @@ function bump(id, field, n) {
   }, 700);
 }
 
+// Puwede ring i-type ang stock: ise-save pag pinindot ang Enter/Done o umalis sa field
+function setTyped(el) {
+  const id = el.closest(".item")?.dataset.id, p = byId(id); if (!p) return;
+  const f = el.dataset.f, n = Math.max(0, parseInt(el.value, 10));
+  if (!Number.isFinite(n)) { el.value = p[f]; return; }
+  if (n === p[f]) { el.value = n; return; }
+  bump(id, f, n - p[f]);
+}
+$("list").addEventListener("change", e => { if (e.target.classList.contains("stin")) setTyped(e.target); });
+$("list").addEventListener("keydown", e => { if (e.target.classList.contains("stin") && e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
+$("list").addEventListener("focusin", e => { if (e.target.classList.contains("stin")) e.target.select(); });
+
 // ---- Item sheet
 function resizeImage(file) {
   return new Promise((ok, bad) => {
@@ -251,6 +263,9 @@ $("itemForm").elements.name.addEventListener("input", () => { if (!image) showPr
 $("itemForm").addEventListener("change", e => { if (e.target.name === "sell") syncMode(); });
 $("flvIn").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addFlavor(); } else if (e.key === "Backspace" && !e.target.value && flavors.length) { flavors.pop(); drawFlavors(); } });
 $("flvIn").addEventListener("blur", addFlavor);
+// Sa ilang phone keyboard, hindi napapadala ang Enter o comma bilang key, kaya binabantayan din ang mismong text
+$("flvIn").addEventListener("input", e => { if (/[,\n]/.test(e.target.value)) addFlavor(); });
+$("addFlv").addEventListener("click", () => { addFlavor(); $("flvIn").focus(); });
 $("flv").addEventListener("click", e => { if (e.target === $("flv")) $("flvIn").focus(); });
 $("itemForm").file.addEventListener("change", async e => {
   const file = e.target.files[0]; if (!file) return;
@@ -270,6 +285,8 @@ $("itemForm").addEventListener("input", e => { if (["price", "cost", "box_price"
 
 $("itemForm").addEventListener("submit", async e => {
   e.preventDefault();
+  // Pinindot ang Enter/Go habang nagta-type ng flavor: idagdag lang ang flavor, huwag munang i-save
+  if (document.activeElement === $("flvIn") && $("flvIn").value.trim()) { addFlavor(); return; }
   addFlavor();
   const f = e.target, sell = f.sell.value, r = sell !== "box", bx = sell !== "retail";
   const v = { name: f.elements.name.value.trim(), brand: f.brand.value.trim(), category: f.category.value.trim(), sell,

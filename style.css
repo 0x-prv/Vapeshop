@@ -367,3 +367,26 @@ fieldset.foot>p{margin:0;font-size:13px}
 .item.justsaved{animation:justsaved 2.6s ease-out}
 @keyframes justsaved{0%,35%{box-shadow:0 0 0 2px var(--lil);background:rgb(185 163 255/.12)}100%{box-shadow:0 0 0 2px transparent}}
 @media (prefers-reduced-motion:reduce){.item.justsaved{animation:none;box-shadow:0 0 0 2px var(--lil)}}
+
+/* Item form: Presyo / Stock / Puhunan magkakahanay */
+.three-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.three-f label{gap:6px;font-size:13px}
+.three-f input{padding-inline:12px}
+.three-f .margin{grid-column:1/-1;margin:-2px 2px 0;font-size:13px;font-weight:700;color:var(--lil)}
+.three-f .margin:empty{display:none}
+.three-f .margin.neg{color:var(--warn)}
+@media (max-width:340px){.three-f{grid-template-columns:1fr 1fr}}
+.flv .addflv{flex:none;min-height:34px;padding:0 14px;font-size:13px;background:rgb(185 163 255/.16);color:var(--lil)}
+.flv .addflv:active{transform:scale(.96)}
+.three-f input{padding-inline:10px}
+.three-f input::placeholder{font-size:14px}
+/* Listahan ng items: stock na puwedeng i-type, at maayos na hanay */
+.item .acts{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.item .acts .edit{margin-left:0;align-self:center}
+.steps2{display:grid;gap:8px}
+.steps2 .st{display:flex;align-items:center;gap:10px}
+.steps2 .sl{width:30px;flex:none}
+.qty .stin{width:52px;min-height:40px;padding:0;border:0;border-radius:10px;background:transparent;text-align:center;font:inherit;font-weight:800;font-size:17px;color:var(--ink);-moz-appearance:textfield;appearance:textfield}
+.qty .stin::-webkit-outer-spin-button,.qty .stin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.qty .stin:focus{outline:2px solid var(--lil);outline-offset:-2px;background:var(--bg)}
+.detail .dp{color:var(--ink)}
