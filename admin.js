@@ -42,6 +42,7 @@ const when = d => new Date(d).toLocaleString(getLang() === "en" ? "en-PH" : "fil
 function renderOrders() {
   const n = orders.filter(o => o.status === "new").length;
   $("newCount").textContent = n; $("newCount").classList.toggle("hide", !n);
+  document.querySelectorAll("#ofilt [data-cnt]").forEach(el => { el.textContent = orders.filter(o => o.status === el.dataset.cnt).length; });
   const list = orders.filter(o => o.status === ofilter);
   $("olist").innerHTML = list.length ? list.map(o => {
     const c = o.customer || {};
