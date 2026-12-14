@@ -125,15 +125,20 @@ function draw(arg) {
     if (fl.length && (!fl.some(v => v.name === pickF) || flvStock(p, pickF) <= 0)) pickF = (fl.find(v => v.stock > 0) || fl[0]).name;
     const useF = fl.length ? pickF : "";
     const n = availOf(p, pick, useF);
+    // Mga nasa cart na mula sa produktong ito (bawat flavor / box)
+    const mine = cartLines().filter(l => l.p.id === p.id), inCart = f => (mine.find(l => l.mode === "r" && l.flv === f) || {}).qty || 0;
+    const mineQty = mine.reduce((a, l) => a + l.qty, 0);
     body.innerHTML = `<div class="detail"><div class="big">${thumb(p)}</div>
       <span class="cat">${esc(p.category)}</span>${p.brand && p.name ? `<span class="model">${esc(p.name)}</span>` : ""}
       ${both ? `<b class="lbl">${t("chooseHow")}</b><div class="seg pickm">
         <button type="button" data-mode-pick="r" aria-pressed="${pick === "r"}"><span>${t("buyRetail")}</span><b>${peso(p.price)}</b></button>
         <button type="button" data-mode-pick="b" aria-pressed="${pick === "b"}"><span>${t("buyBox")}</span><b>${peso(p.box_price)}</b></button></div>` : ""}
-      ${fl.length ? `<b class="lbl">${t("chooseFlv")}</b><div class="flvpick">${fl.map(v => `<button type="button" data-flv-pick="${esc(v.name)}" aria-pressed="${v.name === useF}" ${v.stock > 0 ? "" : "disabled"}>${esc(v.name)}${v.stock > 0 ? "" : `<small>${t("out")}</small>`}</button>`).join("")}</div>` : ""}
+      ${fl.length ? `<b class="lbl">${t("chooseFlv")}</b><div class="flvpick">${fl.map(v => `<button type="button" data-flv-pick="${esc(v.name)}" aria-pressed="${v.name === useF}" ${v.stock > 0 ? "" : "disabled"}>${esc(v.name)}${inCart(v.name) ? `<em class="incart">${inCart(v.name)}</em>` : ""}${v.stock > 0 ? "" : `<small>${t("out")}</small>`}</button>`).join("")}</div>` : ""}
       <p class="dp">${peso(priceOf(p, pick))}${pick === "b" ? `<small> ${t("perBox")}</small>` : ""}</p>${stockText(p, pick, useF)}
       ${pick === "b" && p.box_flavors.length ? `<div class="boxin"><b>${t("boxContents")}</b><ul>${boxSplit(p.box_flavors).map(([f, c]) => `<li><span>${esc(f)}</span><b>×${c}</b></li>`).join("")}</ul></div>` : ""}
       <p>${esc(p.description || "")}</p>
+      ${mine.length ? `<div class="mine"><b>${t("inYourCart", { n: mineQty })}</b>${mine.map(l => `<div class="mrow"><span>${esc(l.mode === "b" ? t("boxTag") : l.flv || fullName(p))}</span><div class="qty"><button data-inc="${esc(l.k)}" data-n="-1" aria-label="${t("less")}">−</button><span>${l.qty}</span><button data-inc="${esc(l.k)}" data-n="1" aria-label="${t("more")}">+</button></div></div>`).join("")}
+        <button type="button" class="linkbtn" data-gocart>${t("viewCart")}</button></div>` : ""}
       <button class="btn wide" data-add="${esc(p.id)}" data-mode="${pick}" data-flv="${esc(useF)}" ${n <= 0 ? "disabled" : ""}>${n <= 0 ? t("out") : t("addToCart")}</button></div>`;
   } else if (view === "cart") {
     T.textContent = t("cart");
@@ -206,7 +211,12 @@ document.addEventListener("click", async e => {
   if (b.id === "closeSheet" && view === "policy" && policyBack) { policyBack = false; view = "checkout"; draw(); return; }
   if (b.dataset.modePick) { pick = b.dataset.modePick; draw(); }
   else if (b.dataset.flvPick !== undefined) { pickF = b.dataset.flvPick; draw(); }
-  else if (b.dataset.add) { if (add(b.dataset.add, b.dataset.mode || "r", 1, b.dataset.flv || "") !== false && view === "detail" && $("sheet").classList.contains("on")) closeSheet(); }
+  else if (b.dataset.add) {
+    const flv = b.dataset.flv || "", ok = add(b.dataset.add, b.dataset.mode || "r", 1, flv) !== false;
+    // May flavor: manatili sa detalye para makapili pa ng ibang flavor
+    if (ok && view === "detail" && $("sheet").classList.contains("on")) { if (flv) draw(); else closeSheet(); }
+  }
+  else if (b.dataset.gocart !== undefined) openSheet("cart");
   else if (b.dataset.view) { pick = "r"; pickF = ""; openSheet("detail", b.dataset.view); }
   else if (b.dataset.inc) { const { id, mode, flv } = parseKey(b.dataset.inc); add(id, mode, +b.dataset.n, flv); draw(); }
   else if (b.dataset.c) { cat = b.dataset.c; renderChips(); renderGrid(); }

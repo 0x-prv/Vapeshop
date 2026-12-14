@@ -431,3 +431,12 @@ fieldset.foot>p{margin:0;font-size:13px}
 .detail .model{font-size:14px;margin:2px 0 8px}
 .boxauto{margin:2px 0 0;padding:10px 12px;border-radius:12px;background:rgb(185 163 255/.1);font-size:13px;line-height:1.45;color:var(--ink)}
 .flvman.hide,.boxauto.hide{display:none}
+
+/* ===== Nasa cart na (sa detalye ng item) ===== */
+.flvpick .incart{font-style:normal;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--lil);color:#17112b;font-size:12px;font-weight:800;display:inline-grid;place-items:center}
+.mine{display:grid;gap:6px;margin:4px 0 14px;padding:12px 14px;border-radius:14px;background:var(--card2)}
+.mine>b{font-size:14px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mrow>span{font-weight:700;overflow-wrap:anywhere}
+.mrow .qty{background:var(--bg)}
+.mine .linkbtn{justify-self:start;font-size:14px;margin-top:2px}
