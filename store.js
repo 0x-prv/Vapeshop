@@ -17,7 +17,7 @@
     ["Tobacco Classic 30ml", "E-liquid", 320, 8, "Klasikong tobacco na lasa. 30ml."],
     ["Lanyard at Case", "Accessories", 150, 25, "Pang-sabit at protective case para sa pod."]
   ];
-  const DEF_SET = { shop_name: "Usok Vape Shop", messenger: "", tagline: "", note: "" };
+  const DEF_SET = { shop_name: "Usok Vape Shop", messenger: "", tagline: "", note: "", terms: "", refund: "", facebook: "", show_terms: false, show_refund: false, show_facebook: false };
 
   const ls = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -73,7 +73,9 @@
       return { ...DEF_SET, ...(data || {}) };
     },
     async saveSettings(s) {
-      const row = { shop_name: s.shop_name, messenger: s.messenger, tagline: s.tagline, note: s.note };
+      const row = { shop_name: s.shop_name, messenger: s.messenger, tagline: s.tagline, note: s.note,
+        terms: String(s.terms || "").slice(0, 20000), refund: String(s.refund || "").slice(0, 20000), facebook: s.facebook || "",
+        show_terms: !!s.show_terms, show_refund: !!s.show_refund, show_facebook: !!s.show_facebook };
       if (!live) { ls.set("vs_settings", row); return; }
       const { error } = await sb.from("settings").upsert({ id: 1, ...row }); err(error);
     },
@@ -159,6 +161,13 @@
     v = String(v || "").trim();
     const pid = v.match(/profile\.php\?id=(\d+)/i); if (pid) return pid[1];
     return v.replace(/^https?:\/\//i, "").replace(/^(www\.|m\.)?(m\.me|facebook\.com|fb\.com|messenger\.com\/t)\//i, "").replace(/[/?#].*$/, "").replace(/^@/, "");
+  };
+  // Facebook link: tinatanggap ang facebook.com/..., fb.com/..., o username lang. Ibinabalik ang buong https link.
+  window.fbLink = v => {
+    v = String(v || "").trim(); if (!v) return "";
+    if (/^[A-Za-z0-9.]{3,80}$/.test(v)) return "https://www.facebook.com/" + v;
+    const m = v.replace(/^https?:\/\//i, "").match(/^(?:www\.|m\.|web\.)?(?:facebook\.com|fb\.com|fb\.me)\/([^\s]+)$/i);
+    return m ? "https://www.facebook.com/" + m[1].replace(/^\/+/, "") : null;
   };
   // Username ng Page/account: letra, numero, tuldok (hal. usokvape, usok.vape.ph, 1000123456789)
   window.validMsgr = m => /^[A-Za-z0-9.]{3,50}$/.test(m || "");

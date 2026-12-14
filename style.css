@@ -234,3 +234,14 @@ fieldset.mode legend{padding:0 6px;font-weight:800;font-size:13px;color:var(--li
 .oacts>.mute{font-size:13px;flex-basis:100%}
 .tabs button{white-space:nowrap;padding-left:8px;padding-right:8px;font-size:14px}
 #ofilt label{padding:10px 6px;gap:6px;font-size:13px;white-space:nowrap}
+/* Footer links at policy */
+.flinks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:14px}
+.flinks a,.flinks button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.flinks svg{width:16px;height:16px}
+.flinks a:active,.flinks button:active{transform:scale(.97)}
+.policy{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:15px;padding-bottom:12px}
+.agree{font-size:13px;margin:0;line-height:1.5}
+.linkbtn{background:none;border:0;padding:0;min-height:0;font:inherit;color:var(--lil);text-decoration:underline;cursor:pointer}
+fieldset.foot{display:grid;gap:14px}
+fieldset.foot>p{margin:0;font-size:13px}
+#footErr:empty{display:none}

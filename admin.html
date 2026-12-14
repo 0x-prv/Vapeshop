@@ -73,6 +73,18 @@
         <label><span data-i18n="taglineLabel"></span> <small data-i18n="taglineHint"></small><input name="tagline"></label>
         <label><span data-i18n="noteLabel"></span> <small data-i18n="noteHint"></small><textarea name="note"></textarea></label>
         <p class="mute" id="setTest" style="margin:0"></p>
+
+        <fieldset class="mode foot">
+          <legend data-i18n="footHead"></legend>
+          <p class="mute" data-i18n="footHint"></p>
+          <label><span data-i18n="fbLabel"></span> <small data-i18n="fbHint"></small><input name="facebook" autocapitalize="none" autocorrect="off" inputmode="url" placeholder="facebook.com/usokvape"></label>
+          <label class="switch"><input type="checkbox" name="show_facebook"> <span data-i18n="showFb"></span></label>
+          <label><span data-i18n="termsLabel"></span> <small data-i18n="policyHint"></small><textarea name="terms" rows="6" data-i18n-ph="termsPh"></textarea></label>
+          <label class="switch"><input type="checkbox" name="show_terms"> <span data-i18n="showTerms"></span></label>
+          <label><span data-i18n="refundLabel"></span> <small data-i18n="policyHint"></small><textarea name="refund" rows="6" data-i18n-ph="refundPh"></textarea></label>
+          <label class="switch"><input type="checkbox" name="show_refund"> <span data-i18n="showRefund"></span></label>
+          <p class="err" id="footErr"></p>
+        </fieldset>
         <button class="btn wide" type="submit" data-i18n="saveSettings"></button>
         <button class="btn wide ghost hide" type="button" id="logout" data-i18n="logout"></button>
       </form>

@@ -94,7 +94,7 @@ function add(id, mode = "r", n = 1) {
 }
 
 // ---- Sheet
-let view = "", viewArg = null, lastOrder = null, pick = "r";
+let view = "", viewArg = null, lastOrder = null, pick = "r", policyBack = false;
 function openSheet(v, arg) { view = v; draw(arg); $("sheet").classList.add("on"); $("scrim").classList.add("on"); }
 function closeSheet() { $("sheet").classList.remove("on"); $("scrim").classList.remove("on"); }
 function radio(name, value, label, checked) {
@@ -144,10 +144,16 @@ function draw(arg) {
         ${radio("pay", "Cash", t("cash"), info.pay !== "GCash")}${radio("pay", "GCash", "GCash", info.pay === "GCash")}</div></div>
       <label><span>${t("notes")} <small>${t("optional")}</small></span><input name="notes" placeholder="${t("notesPh")}" value="${esc(info.notes || "")}"></label>
       <p class="err" id="coErr"></p>
+      ${settings.show_terms && settings.terms ? `<p class="mute agree">${t("agree")} <button type="button" class="linkbtn" data-policy="terms">${t("termsLabel")}</button>${settings.show_refund && settings.refund ? ` ${t("and")} <button type="button" class="linkbtn" data-policy="refund">${t("refundLabel")}</button>` : ""}.</p>` : ""}
       <button class="btn wide" type="submit">${t("sendMsgr")}</button>
       <button class="btn wide ghost" type="button" id="backCart">${t("backCart")}</button></form>`;
     const f = $("coForm"), sync = () => $("addrWrap").classList.toggle("hide", f.mode.value === "Pick-up");
     f.addEventListener("change", sync); sync();
+  } else if (view === "policy") {
+    const terms = viewArg === "terms";
+    T.textContent = terms ? t("termsLabel") : t("refundLabel");
+    body.innerHTML = `<div class="policy"></div>`;
+    body.firstChild.textContent = terms ? settings.terms : settings.refund;
   } else if (view === "send") {
     T.textContent = t("oneStep");
     const mid = messengerId(settings.messenger);
@@ -179,6 +185,8 @@ async function copy(text) {
 // ---- Events
 document.addEventListener("click", async e => {
   const b = e.target.closest("button,a"); if (!b) return;
+  if (b.dataset.policy) { if (view === "checkout") { const old = $("coForm"); if (old) info = { ...info, ...Object.fromEntries(new FormData(old)) }; policyBack = true; } else policyBack = false; openSheet("policy", b.dataset.policy); return; }
+  if (b.id === "closeSheet" && view === "policy" && policyBack) { policyBack = false; view = "checkout"; draw(); return; }
   if (b.dataset.modePick) { pick = b.dataset.modePick; draw(); }
   else if (b.dataset.add) { add(b.dataset.add, b.dataset.mode || "r"); if (view === "detail" && $("sheet").classList.contains("on")) closeSheet(); }
   else if (b.dataset.view) { pick = "r"; openSheet("detail", b.dataset.view); }
@@ -224,6 +232,14 @@ function applySettings() {
   $("shopName").textContent = settings.shop_name; document.title = settings.shop_name;
   if (settings.tagline) { delete $("tagline").dataset.i18n; $("tagline").textContent = settings.tagline; }
   $("note").textContent = settings.note || t("note18");
+  // Footer links na pinili ng admin
+  const fb = settings.show_facebook ? fbLink(settings.facebook) : "";
+  const links = [
+    ...(fb ? [`<a href="${esc(fb)}" target="_blank" rel="noopener" class="fb"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5H16.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3z"/></svg>Facebook</a>`] : []),
+    ...(settings.show_terms && settings.terms ? [`<button type="button" data-policy="terms">${t("termsLabel")}</button>`] : []),
+    ...(settings.show_refund && settings.refund ? [`<button type="button" data-policy="refund">${t("refundLabel")}</button>`] : [])
+  ];
+  $("flinks").innerHTML = links.join(""); $("flinks").classList.toggle("hide", !links.length);
 }
 document.addEventListener("langchange", () => {
   if (!loaded) return;

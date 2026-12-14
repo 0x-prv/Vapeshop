@@ -126,6 +126,17 @@ Hindi nababawasan ang stock sa checkout pa lang, para hindi maubos ang stock dah
 Ang presyo sa Orders ay galing sa database, kaya hindi ito mababago ng buyer.
 Kung na-run mo na ang lumang `setup.sql`, i-run ang `orders.sql` sa SQL Editor para magkaroon ng Orders.
 
+## Footer: Facebook, Terms at Refund Policy
+
+Sa **Admin → Settings → Footer ng website**:
+- **Facebook page:** ilagay ang link (hal. `facebook.com/usokvape`) at i-check ang **Ipakita ang Facebook sa footer**.
+- **Terms & Conditions** at **Refund Policy:** isulat sa sarili mong salita, at i-check kung gusto mong ipakita.
+- Pindutin ang **I-save ang settings**. Lalabas ang mga ito bilang buttons sa ibaba ng shop, at bubukas ang Terms o Refund kapag pinindot.
+- Kapag naka-on ang Terms, may linya rin sa checkout: "Sa pag-order, sumasang-ayon ka sa aming Terms & Conditions."
+- Hindi mo puwedeng i-on ang blangko. Para itago, alisin lang ang check; hindi mabubura ang naisulat mo.
+
+Kung na-run mo na ang lumang `setup.sql`, i-run ang `footer.sql` sa SQL Editor.
+
 ## English at Tagalog
 
 - May **EN / TL** button sa itaas ng shop, ng admin, at ng 18+ na tanong. Natatandaan ng phone ang napiling wika.

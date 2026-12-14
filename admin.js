@@ -210,10 +210,18 @@ $("itemForm").addEventListener("submit", async e => {
 
 $("setForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const s = Object.fromEntries(new FormData(e.target)); for (const k in s) s[k] = String(s[k]).trim();
+  const f = e.target, s = Object.fromEntries(new FormData(f)); for (const k in s) s[k] = String(s[k]).trim();
+  for (const k of ["show_terms", "show_refund", "show_facebook"]) s[k] = f[k].checked;
   s.messenger = messengerId(s.messenger);
   if (!s.shop_name) { toast(t("needShopName")); return; }
-  if (!checkMsgr(s.messenger, $("setTest"), e.target.messenger)) return;
+  if (!checkMsgr(s.messenger, $("setTest"), f.messenger)) return;
+  // Footer: hindi puwedeng i-on ang blangko, at dapat Facebook link talaga
+  const fe = $("footErr"); fe.textContent = "";
+  const fb = fbLink(s.facebook);
+  const ferr = fb === null ? t("fbInvalid") : s.show_facebook && !fb ? t("fbEmpty")
+    : s.show_terms && !s.terms ? t("termsEmpty") : s.show_refund && !s.refund ? t("refundEmpty") : "";
+  if (ferr) { fe.textContent = ferr; toast(ferr); return; }
+  s.facebook = fb; f.facebook.value = fb;
   try { await Store.saveSettings(s); e.target.messenger.value = s.messenger; testLink(s.messenger); toast(t("settingsSaved")); }
   catch (x) { toast(t("notSaved", { e: x.message })); }
 });
@@ -267,7 +275,8 @@ async function start() {
   load(); loadOrders();
   try {
     const s = await Store.settings(), f = $("setForm");
-    for (const k of ["shop_name", "messenger", "tagline", "note"]) f[k].value = s[k] || "";
+    for (const k of ["shop_name", "messenger", "tagline", "note", "terms", "refund", "facebook"]) f[k].value = s[k] || "";
+    for (const k of ["show_terms", "show_refund", "show_facebook"]) f[k].checked = !!s[k];
     testLink(s.messenger);
   } catch {}
 }
