@@ -259,5 +259,10 @@ document.addEventListener("langchange", () => {
   }
   loaded = true;
   applySettings(); cleanCart(); renderChips(); renderGrid(); updateBar();
+  // Admin lang: "Bumalik sa admin". Walang session ang buyer, kaya hindi ito lalabas sa kanila.
+  try {
+    const s = await Store.session();
+    if (s && await Store.isAdmin()) $("adminBar").classList.remove("hide");
+  } catch {}
 })();
 }

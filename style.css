@@ -255,3 +255,10 @@ fieldset.foot>p{margin:0;font-size:13px}
 .ofilt label:has(input:focus-visible){outline:2px solid var(--lil);outline-offset:2px}
 .ofilt .cnt{font-size:11px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--card2);color:var(--ink);display:inline-grid;place-items:center}
 .ofilt label:has(input:checked) .cnt{background:var(--lil);color:var(--lil-ink)}
+
+/* Admin bar sa shop (admin lang ang nakakakita) */
+.adminbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(8px + env(safe-area-inset-top,0px)) 20px 8px;background:var(--lil);color:var(--lil-ink);font-size:13px;font-weight:700}
+.adminbar.hide{display:none}
+.adminbar a{flex:none;display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border-radius:999px;background:var(--lil-ink);color:var(--lil);text-decoration:none;font-weight:800;touch-action:manipulation}
+.adminbar a:active{transform:scale(.97)}
+@media(max-width:400px){.adminbar{padding-inline:16px}}
