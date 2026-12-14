@@ -26,7 +26,7 @@
   const demoProducts = () => {
     let p = ls.get("vs_products", null);
     if (!p) {
-      p = SEED.map((s, i) => ({ id: "d" + i, name: s[0], category: s[1], price: s[2], stock: s[3], description: s[4], image: "", active: true, sell: "retail", box_price: 0, box_stock: 0, box_flavors: [], ...(s[5] || {}), created_at: new Date(Date.now() - i * 1000).toISOString() }));
+      p = SEED.map((s, i) => ({ id: "d" + i, name: s[0], brand: "", category: s[1], price: s[2], stock: s[3], description: s[4], image: "", active: true, sell: "retail", box_price: 0, box_stock: 0, box_flavors: [], ...(s[5] || {}), created_at: new Date(Date.now() - i * 1000).toISOString() }));
       ls.set("vs_products", p);
     }
     return p;
@@ -53,7 +53,7 @@
     },
     async saveProduct(p) {
       const sell = ["retail", "box", "both"].includes(p.sell) ? p.sell : "retail";
-      const row = { name: p.name, category: p.category, price: +p.price || 0, stock: Math.max(0, parseInt(p.stock) || 0), description: p.description || "", image: p.image || "", active: !!p.active,
+      const row = { name: p.name, brand: (p.brand || "").trim().slice(0, 40), category: p.category, price: +p.price || 0, stock: Math.max(0, parseInt(p.stock) || 0), description: p.description || "", image: p.image || "", active: !!p.active,
         sell, box_price: +p.box_price || 0, box_stock: Math.max(0, parseInt(p.box_stock) || 0), box_flavors: (p.box_flavors || []).map(String).filter(Boolean).slice(0, BOX_QTY) };
       const cost = Math.max(0, +p.cost || 0), box_cost = Math.max(0, +p.box_cost || 0);
       if (!live) {

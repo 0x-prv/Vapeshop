@@ -50,7 +50,8 @@ label small{font-weight:500;color:var(--mute)}
 .search svg{position:absolute;left:16px;top:15px;width:20px;height:20px;color:var(--mute)}
 
 /* Categories */
-.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 20px 14px;scrollbar-width:none;position:sticky;top:calc(68px + env(safe-area-inset-top,0px));z-index:10;background:var(--bg)}
+.filters{position:sticky;top:calc(68px + env(safe-area-inset-top,0px));z-index:10;background:var(--bg)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 20px 14px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;background:var(--card);border:1px solid var(--line);min-height:42px;font-size:14px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -298,9 +299,9 @@ fieldset.foot>p{margin:0;font-size:13px}
 .side-on .side{transform:none;box-shadow:20px 0 60px rgb(0 0 0/.5)}
 .sidescrim{position:fixed;inset:0;z-index:55;background:rgb(0 0 0/.55);opacity:0;pointer-events:none;transition:opacity .25s}
 .side-on .sidescrim{opacity:1;pointer-events:auto}
-.brand{display:grid;gap:2px;padding:4px 10px 18px;border-bottom:1px solid var(--line);margin-bottom:12px}
-.brand b{font-family:var(--disp);font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
-.brand span{font-size:12px;color:var(--mute);font-weight:700}
+.sbrand{display:grid;gap:2px;padding:4px 10px 18px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.sbrand b{font-family:var(--disp);font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.sbrand span{font-size:12px;color:var(--mute);font-weight:700}
 .snav{display:grid;gap:4px}
 .snav button,.slink{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;border-radius:14px;background:none;border:0;color:var(--mute);font:inherit;font-size:15px;font-weight:700;text-align:left;text-decoration:none;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .snav svg,.slink svg{width:20px;height:20px;flex:none}
@@ -328,3 +329,12 @@ fieldset.foot>p{margin:0;font-size:13px}
 }
 /* Mas maluwag na simula ng bawat section, dahil wala nang tabs */
 .adm #app>section{padding-top:8px}
+
+/* Tatak (brand) */
+.brand{align-self:flex-start;margin:4px 0 1px;font-size:12px;font-weight:800;color:var(--lil);letter-spacing:.02em;overflow-wrap:anywhere}
+.detail .brand{display:block;font-size:14px;margin:2px 0 6px}
+.chips.brands{align-items:center;padding-top:0;margin-top:-6px}
+.chips.brands.hide{display:none}
+.blbl{flex:none;font-size:12px;font-weight:700;color:var(--mute);padding-right:2px}
+.chip.sm{min-height:34px;font-size:13px;padding-inline:14px}
+.brandtag{color:var(--lil);font-weight:800}

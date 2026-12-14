@@ -137,6 +137,14 @@ Sa **Admin → Settings → Footer ng website**:
 
 Kung na-run mo na ang lumang `setup.sql`, i-run ang `footer.sql` sa SQL Editor.
 
+## Tatak (brand)
+
+- Sa bawat item, may **Tatak** (opsyonal), hal. BL+CK.
+- Sa shop, makikita ng buyer ang tatak sa itaas ng pangalan ng item, at may hilera ng **Tatak** para pumili ng isang brand lang.
+- Kasama ang tatak sa order na papasok sa Messenger at sa Orders.
+
+Kung na-run mo na ang lumang `setup.sql`, i-run ang `brand.sql` sa SQL Editor.
+
 ## Puhunan, benta at kita
 
 - Sa bawat item, ilagay ang **Puhunan bawat piraso** at/o **Puhunan bawat box**. Opsyonal ito. Makikita mo agad ang kita bawat piraso o box.

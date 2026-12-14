@@ -1,7 +1,7 @@
 {
 const $ = id => document.getElementById(id);
 const ALL = "*";
-let products = [], settings = {}, cat = ALL, query = "", loaded = false;
+let products = [], settings = {}, cat = ALL, brand = ALL, query = "", loaded = false;
 let cart = (() => { try { return JSON.parse(localStorage.getItem("vs_cart")) || {}; } catch { return {}; } })();
 let info = (() => { try { return JSON.parse(localStorage.getItem("vs_info")) || {}; } catch { return {}; } })();
 const saveCart = () => { try { localStorage.setItem("vs_cart", JSON.stringify(cart)); } catch {} };
@@ -22,6 +22,15 @@ function renderChips() {
   const cats = [ALL, ...new Set(products.map(p => p.category))];
   $("chips").innerHTML = cats.map(c => `<button class="chip" aria-pressed="${c === cat}" data-c="${esc(c)}">${c === ALL ? t("all") : esc(c)}</button>`).join("");
 }
+// Mga tatak (brand). Lalabas lang ang hilera kapag may tatak ang mga item.
+function renderBrands() {
+  const list = [...new Set(products.map(p => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  if (brand !== ALL && !list.includes(brand)) brand = ALL;
+  $("brands").classList.toggle("hide", !list.length);
+  $("brands").innerHTML = list.length ? `<span class="blbl">${t("brand")}</span>` + [ALL, ...list].map(c => `<button class="chip sm" aria-pressed="${c === brand}" data-b="${esc(c)}">${c === ALL ? t("allBrands") : esc(c)}</button>`).join("") : "";
+}
+const fullName = p => (p.brand ? p.brand + " " : "") + p.name;
+const brandHtml = p => p.brand ? `<span class="brand">${esc(p.brand)}</span>` : "";
 // Retail (r) o box (b). Ang cart key ay "id|r" o "id|b".
 const keyOf = (id, mode) => id + "|" + mode;
 const parseKey = k => { const [id, mode] = k.split("|"); return { id, mode: mode === "b" ? "b" : "r" }; };
@@ -40,23 +49,23 @@ function priceHtml(p) {
 }
 function renderGrid() {
   const q = query.toLowerCase();
-  const list = products.filter(p => (cat === ALL || p.category === cat) && (!q || (p.name + " " + p.category + " " + p.description + " " + p.box_flavors.join(" ")).toLowerCase().includes(q)));
+  const list = products.filter(p => (cat === ALL || p.category === cat) && (brand === ALL || p.brand === brand) && (!q || (p.name + " " + (p.brand || "") + " " + p.category + " " + p.description + " " + p.box_flavors.join(" ")).toLowerCase().includes(q)));
   $("grid").innerHTML = list.length ? list.map(p => {
     const ok = canBuy(p), both = hasRetail(p) && hasBox(p);
     // Kapag pareho (retail at box), bubuksan ang detalye para pumili
     const only = !both ? (hasBox(p) && !hasRetail(p) ? "b" : "r") : null;
     return `
     <article class="card ${ok ? "" : "out"}">
-      <button class="pic" data-view="${esc(p.id)}" aria-label="${esc(t("view", { x: p.name }))}">${thumb(p)}${hasBox(p) ? `<span class="boxbadge">${t("boxTag")}</span>` : ""}</button>
+      <button class="pic" data-view="${esc(p.id)}" aria-label="${esc(t("view", { x: fullName(p) }))}">${thumb(p)}${hasBox(p) ? `<span class="boxbadge">${t("boxTag")}</span>` : ""}</button>
       <div class="body">
         <span class="cat">${esc(p.category)}</span>
-        <h3>${esc(p.name)}</h3>
+        ${brandHtml(p)}<h3>${esc(p.name)}</h3>
         ${stockText(p)}
         ${both ? `<span class="boxp">${t("alsoBox", { x: peso(p.box_price) })}</span>` : ""}
         <div class="row">${priceHtml(p)}
           ${!ok ? `<button class="add" disabled>${t("out")}</button>`
-            : both ? `<button class="add" data-view="${esc(p.id)}" aria-label="${esc(t("addAria", { x: p.name }))}">${PLUS}</button>`
-            : `<button class="add" data-add="${esc(p.id)}" data-mode="${only}" aria-label="${esc(t("addAria", { x: p.name }))}">${PLUS}</button>`}</div>
+            : both ? `<button class="add" data-view="${esc(p.id)}" aria-label="${esc(t("addAria", { x: fullName(p) }))}">${PLUS}</button>`
+            : `<button class="add" data-add="${esc(p.id)}" data-mode="${only}" aria-label="${esc(t("addAria", { x: fullName(p) }))}">${PLUS}</button>`}</div>
       </div>
     </article>`; }).join("") : `<p class="empty">${products.length ? t("noMatch") : t("noProducts")}</p>`;
 }
@@ -110,7 +119,7 @@ function draw(arg) {
     else if (availOf(p, pick) <= 0 && availOf(p, pick === "r" ? "b" : "r") > 0) pick = pick === "r" ? "b" : "r";
     const n = availOf(p, pick);
     body.innerHTML = `<div class="detail"><div class="big">${thumb(p)}</div>
-      <span class="cat">${esc(p.category)}</span>
+      <span class="cat">${esc(p.category)}</span>${brandHtml(p)}
       ${both ? `<b class="lbl">${t("chooseHow")}</b><div class="seg pickm">
         <button type="button" data-mode-pick="r" aria-pressed="${pick === "r"}"><span>${t("buyRetail")}</span><b>${peso(p.price)}</b></button>
         <button type="button" data-mode-pick="b" aria-pressed="${pick === "b"}"><span>${t("buyBox")}</span><b>${peso(p.box_price)}</b></button></div>` : ""}
@@ -123,7 +132,7 @@ function draw(arg) {
     const lines = cartLines(), tot = updateBar();
     body.innerHTML = lines.length ? lines.map(({ k, p, mode, qty }) => `
       <div class="line"><div class="t">${thumb(p)}</div>
-        <div><b>${esc(p.name)}</b>${mode === "b" ? `<span class="tagbox">${t("boxTag")}</span>` : ""}
+        <div><b>${esc(fullName(p))}</b>${mode === "b" ? `<span class="tagbox">${t("boxTag")}</span>` : ""}
           <span class="mute">${peso(priceOf(p, mode))} × ${qty}</span>
           ${mode === "b" && p.box_flavors.length ? `<span class="fl">${esc(splitText(p.box_flavors))}</span>` : ""}</div>
         <div class="qty"><button data-inc="${esc(k)}" data-n="-1" aria-label="${t("less")}">−</button><span>${qty}</span><button data-inc="${esc(k)}" data-n="1" aria-label="${t("more")}">+</button></div>
@@ -170,8 +179,8 @@ function buildMessage(f, lines = cartLines(), code = "") {
   const tot = lines.reduce((a, l) => a + lineTotal(l), 0);
   return [t("mHi", { shop: settings.shop_name }), ...(code ? [`Order #${code}`] : []), "",
     ...lines.flatMap(l => l.mode === "b"
-      ? [`• ${l.qty} × ${l.p.name} — ${t("mBox")} — ${peso(lineTotal(l))}`, ...(l.p.box_flavors.length ? [`   ${t("mFlavors")}: ${splitText(l.p.box_flavors)}`] : [])]
-      : [`• ${l.qty} × ${l.p.name} — ${peso(lineTotal(l))}`]), "",
+      ? [`• ${l.qty} × ${fullName(l.p)} — ${t("mBox")} — ${peso(lineTotal(l))}`, ...(l.p.box_flavors.length ? [`   ${t("mFlavors")}: ${splitText(l.p.box_flavors)}`] : [])]
+      : [`• ${l.qty} × ${fullName(l.p)} — ${peso(lineTotal(l))}`]), "",
     `TOTAL: ${peso(tot)}`, "",
     `${t("mName")}: ${f.name}`, `Mobile: ${f.phone}`, `${t("mGet")}: ${f.mode === "Pick-up" ? t("pickup") : t("delivery")}`,
     ...(f.mode === "Delivery" ? [`${t("address")}: ${f.address}`] : []),
@@ -192,6 +201,7 @@ document.addEventListener("click", async e => {
   else if (b.dataset.view) { pick = "r"; openSheet("detail", b.dataset.view); }
   else if (b.dataset.inc) { const { id, mode } = parseKey(b.dataset.inc); add(id, mode, +b.dataset.n); draw(); }
   else if (b.dataset.c) { cat = b.dataset.c; renderChips(); renderGrid(); }
+  else if (b.dataset.b) { brand = b.dataset.b; renderBrands(); renderGrid(); }
   else if (b.id === "openCart" || b.id === "barBtn") openSheet("cart");
   else if (b.id === "closeSheet" || b.id === "shopMore") closeSheet();
   else if (b.id === "toCheckout" && canOrder()) { view = "checkout"; draw(); }
@@ -243,7 +253,7 @@ function applySettings() {
 }
 document.addEventListener("langchange", () => {
   if (!loaded) return;
-  applySettings(); renderChips(); renderGrid(); updateBar();
+  applySettings(); renderChips(); renderBrands(); renderGrid(); updateBar();
   if (!$("sheet").classList.contains("on")) return;
   if (view === "send" && lastOrder) viewArg = buildMessage(lastOrder.f, lastOrder.lines, lastOrder.code);
   draw();
@@ -258,7 +268,7 @@ document.addEventListener("langchange", () => {
     $("grid").innerHTML = `<p class="empty">${t("loadFail")}</p>`; return;
   }
   loaded = true;
-  applySettings(); cleanCart(); renderChips(); renderGrid(); updateBar();
+  applySettings(); cleanCart(); renderChips(); renderBrands(); renderGrid(); updateBar();
   // Admin lang: "Bumalik sa admin". Walang session ang buyer, kaya hindi ito lalabas sa kanila.
   try {
     const s = await Store.session();

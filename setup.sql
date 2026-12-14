@@ -105,7 +105,7 @@ begin
     select * into pr from products where id = (it->>'id')::uuid and active;
     if pr.id is null or q = 0 then continue; end if;
     price := case when m = 'b' then pr.box_price else pr.price end;
-    out_items := out_items || jsonb_build_object('id', pr.id, 'name', pr.name, 'mode', m, 'qty', q, 'price', price,
+    out_items := out_items || jsonb_build_object('id', pr.id, 'name', trim(coalesce(pr.brand, '') || ' ' || pr.name), 'mode', m, 'qty', q, 'price', price,
       'flavors', case when m = 'b' then to_jsonb(pr.box_flavors) else '[]'::jsonb end);
     tot := tot + price * q;
   end loop;
@@ -203,3 +203,7 @@ begin
 end $$;
 revoke all on function set_order_status(uuid, text) from public;
 grant execute on function set_order_status(uuid, text) to authenticated;
+
+-- ===== TATAK (BRAND) =====
+-- Ligtas i-run ulit. Walang binubura na data.
+alter table products add column if not exists brand text not null default '';

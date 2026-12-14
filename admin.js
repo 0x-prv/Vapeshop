@@ -17,13 +17,14 @@ function render() {
   $("sLow").textContent = items.filter(p => !isOut(p) && isLow(p)).length;
   $("sOut").textContent = items.filter(isOut).length;
   $("cats").innerHTML = [...new Set(items.map(p => p.category))].map(c => `<option value="${esc(c)}">`).join("");
+  $("brands").innerHTML = [...new Set(items.map(p => p.brand).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("");
   const q = aq.toLowerCase();
-  const list = items.filter(p => (filter === "all" || (filter === "low" ? !isOut(p) && isLow(p) : isOut(p))) && (!q || (p.name + " " + p.category + " " + p.box_flavors.join(" ")).toLowerCase().includes(q)));
+  const list = items.filter(p => (filter === "all" || (filter === "low" ? !isOut(p) && isLow(p) : isOut(p))) && (!q || (p.name + " " + (p.brand || "") + " " + p.category + " " + p.box_flavors.join(" ")).toLowerCase().includes(q)));
   $("list").innerHTML = list.length ? list.map(p => `
     <div class="item" data-id="${esc(p.id)}">
       <div class="t">${thumb(p)}</div>
       <div><h3>${esc(p.name)}</h3>
-        <div class="meta">${esc(p.category)}${hasRetail(p) ? ` · ${peso(p.price)}` : ""}${hasBox(p) ? ` · ${t("boxes")} ${peso(p.box_price)}` : ""}</div>
+        <div class="meta">${p.brand ? `<b class="brandtag">${esc(p.brand)}</b> · ` : ""}${esc(p.category)}${hasRetail(p) ? ` · ${peso(p.price)}` : ""}${hasBox(p) ? ` · ${t("boxes")} ${peso(p.box_price)}` : ""}</div>
         ${hasBox(p) && p.box_flavors.length ? `<div class="meta">${esc(splitText(p.box_flavors))}</div>` : ""}
         ${isOut(p) ? `<span class="tag red">${t("sOut")}</span>` : isLow(p) ? `<span class="tag red">${t("tagLow")}</span>` : ""}
         ${p.active ? "" : `<span class="tag off">${t("tagHidden")}</span>`}</div>
@@ -153,7 +154,7 @@ function showPrev() { $("prev").innerHTML = thumb({ name: $("itemForm").elements
 function openItem(p) {
   editing = p || null; image = p?.image || "";
   const f = $("itemForm"); f.reset();
-  f.elements.name.value = p?.name || ""; f.category.value = p?.category || ""; f.price.value = p?.price ?? ""; f.stock.value = p?.stock ?? "";
+  f.elements.name.value = p?.name || ""; f.category.value = p?.category || ""; f.brand.value = p?.brand || ""; f.price.value = p?.price ?? ""; f.stock.value = p?.stock ?? "";
   f.description.value = p?.description || ""; f.active.checked = p ? p.active : true;
   f.sell.value = p?.sell || "retail"; f.box_price.value = p && hasBox(p) ? p.box_price : ""; f.box_stock.value = p && hasBox(p) ? p.box_stock : "";
   if (p && !hasRetail(p)) { f.price.value = ""; f.stock.value = ""; }
@@ -257,7 +258,7 @@ $("itemForm").addEventListener("submit", async e => {
   e.preventDefault();
   addFlavor();
   const f = e.target, sell = f.sell.value, r = sell !== "box", bx = sell !== "retail";
-  const v = { name: f.elements.name.value.trim(), category: f.category.value.trim(), sell,
+  const v = { name: f.elements.name.value.trim(), brand: f.brand.value.trim(), category: f.category.value.trim(), sell,
     price: r ? f.price.value : 0, stock: r ? f.stock.value : 0,
     box_price: bx ? f.box_price.value : 0, box_stock: bx ? f.box_stock.value : 0, box_flavors: bx ? flavors : [],
     cost: r ? f.cost.value : 0, box_cost: bx ? f.box_cost.value : 0 };
