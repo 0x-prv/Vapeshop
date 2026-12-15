@@ -207,12 +207,21 @@
     return m ? "https://www.facebook.com/" + m[1].replace(/^\/+/, "") : null;
   };
   // Username ng Page/account: letra, numero, tuldok (hal. usokvape, usok.vape.ph, 1000123456789)
+  // Battery/device: "kulay" ang pagpipilian sa halip na "flavor"
+  window.isColorCat = c => /batt|device|mod\b|kit|charger/i.test(c || "");
+  window.isColor = p => isColorCat(p.category);
+  // Kulay na makikilala para lagyan ng bilog na kulay (Tagalog at English)
+  const SWATCH = { black: "#111", itim: "#111", white: "#f4f4f4", puti: "#f4f4f4", red: "#e5484d", pula: "#e5484d", blue: "#3e7bfa", asul: "#3e7bfa", navy: "#23356b",
+    green: "#30a46c", berde: "#30a46c", yellow: "#f5d90a", dilaw: "#f5d90a", orange: "#f76b15", kahel: "#f76b15", pink: "#f06aa6", rosas: "#f06aa6",
+    purple: "#8e4ec6", violet: "#8e4ec6", lila: "#8e4ec6", ube: "#8e4ec6", gray: "#8b8d98", grey: "#8b8d98", silver: "#c0c3cc", pilak: "#c0c3cc",
+    gold: "#d4a72c", ginto: "#d4a72c", brown: "#8d5a3b", tsokolate: "#8d5a3b", rose: "#e8a0a8", mint: "#7ee0c3", teal: "#12a594", cyan: "#00c2d7", maroon: "#7a1f2b", beige: "#d8c3a5", cream: "#efe3c8" };
+  window.swatchOf = name => { const w = (name || "").toLowerCase().split(/[^a-z]+/); for (const x of w) if (SWATCH[x]) return SWATCH[x]; return ""; };
   // Buong pangalan: Tatak + modelo (opsyonal)
   window.fullName = p => [p.brand, p.name].map(s => (s || "").trim()).filter(Boolean).join(" ") || "?";
   window.validMsgr = m => /^[A-Za-z0-9.]{3,50}$/.test(m || "");
   // Kapag walang sariling litrato: default na larawan ayon sa kategorya o pangalan
   const DEF_IMG = [
-    [/disposable|puff/i, "disposable"], [/pod kit|device|mod|kit/i, "device"],
+    [/disposable|puff/i, "disposable"], [/pod kit|device|mod|kit|batt/i, "device"],
     [/pod|cart|coil/i, "pods"], [/liquid|juice|salt|\dml\b|\d ml\b/i, "eliquid"]
   ];
   const pick = s => (DEF_IMG.find(([re]) => re.test(s || "")) || [])[1];

@@ -31,7 +31,7 @@ function render() {
         ${p.active ? "" : `<span class="tag off">${t("tagHidden")}</span>`}</div>
       <div class="acts">
         <div class="steps2">
-          ${hasRetail(p) ? (hasFlv(p) ? `<div class="st"><span class="mute sl">${t("pcs")}</span><span class="vsum"><b>${availOf(p, "r")}</b> ${t("nFlv", { n: flavorsOf(p).length })}</span></div>`
+          ${hasRetail(p) ? (hasFlv(p) ? `<div class="st"><span class="mute sl">${t("pcs")}</span><span class="vsum"><b>${availOf(p, "r")}</b> ${t(isColor(p) ? "nClr" : "nFlv", { n: flavorsOf(p).length })}</span></div>`
             : `<div class="st">${stepper(p, "stock", t("pcs"))}</div>`) : ""}
           ${hasBox(p) ? `<div class="st">${stepper(p, "box_stock", t("boxes"))}</div>` : ""}
         </div>
@@ -175,7 +175,7 @@ function openItem(p) {
   f.cost.value = p?.cost > 0 ? p.cost : ""; f.box_cost.value = p?.box_cost > 0 ? p.box_cost : "";
   flavors = [...(p?.box_flavors || [])]; $("flvIn").value = ""; drawFlavors();
   $("varList").innerHTML = ""; for (const v of (p ? flavorsOf(p) : [])) addVarRow(v.name, v.stock);
-  syncVars(); syncMode(); drawMargin();
+  syncKind(); syncMode(); drawMargin();
   $("sheetT").textContent = p ? t("editItemT") : t("newItemT");
   $("delItem").classList.toggle("hide", !p); $("delItem").textContent = t("del"); delete $("delItem").dataset.sure;
   $("itemErr").textContent = ""; showPrev();
@@ -208,7 +208,7 @@ for (const el of [$("flvIn"), $("varList")]) {
 // ---- Flavors ng retail: bawat flavor may sariling stock
 function addVarRow(name = "", stock = "", focus = false) {
   const r = document.createElement("div"); r.className = "vrow";
-  r.innerHTML = `<input class="vn" placeholder="${esc(t("varNamePh"))}" aria-label="${esc(t("varName"))}" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="60">
+  r.innerHTML = `<input class="vn" placeholder="${esc(t(isColorCat($("itemForm").category.value) ? "varNamePhC" : "varNamePh"))}" aria-label="${esc(t("varName"))}" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="60">
     <input class="vs" type="number" inputmode="numeric" min="0" step="1" placeholder="${esc(t("stockShort"))}" aria-label="${esc(t("varStock"))}" enterkeyhint="next">
     <button type="button" class="vx" aria-label="${esc(t("removeVar"))}">×</button>`;
   r.querySelector(".vn").value = name; r.querySelector(".vs").value = stock === "" ? "" : stock;
@@ -219,7 +219,7 @@ const readVars = () => cleanVariants([...$("varList").querySelectorAll(".vrow")]
 function syncVars() {
   const vs = readVars(), on = vs.length > 0;
   $("stockLbl").classList.toggle("hide", on);
-  $("varTotal").textContent = on ? t("varTotal", { n: vs.reduce((a, v) => a + v.stock, 0), k: vs.length }) : "";
+  $("varTotal").textContent = on ? t(isColorCat($("itemForm").category.value) ? "varTotalC" : "varTotal", { n: vs.reduce((a, v) => a + v.stock, 0), k: vs.length }) : "";
   syncBoxAuto();
 }
 // Puwedeng mag-paste ng maraming linya: "Mango Ice 10" (pangalan at stock bawat linya)
@@ -229,6 +229,14 @@ function pasteVars(text, row) {
   for (const l of lines) { const m = l.match(/^(.*?)[\s,:=\-]+(\d+)$/); addVarRow(m ? m[1] : l, m ? m[2] : ""); }
   syncVars(); return true;
 }
+// Battery/device: "Mga kulay" ang tawag; iba pa: "Mga flavor"
+function syncKind() {
+  const c = isColorCat($("itemForm").category.value);
+  for (const [sel, k] of [["#varsHeadT", "varsHead"], ["#varsHintT", "varsHint"], ["#addVar", "addVar"]]) { const el = document.querySelector(sel); el.dataset.i18n = k + (c ? "C" : ""); el.textContent = t(el.dataset.i18n); }
+  $("varList").querySelectorAll(".vn").forEach(i => i.placeholder = t(c ? "varNamePhC" : "varNamePh"));
+  syncVars();
+}
+$("itemForm").category.addEventListener("input", syncKind);
 $("addVar").onclick = () => { addVarRow("", "", true); syncVars(); };
 $("varList").addEventListener("click", e => { const x = e.target.closest(".vx"); if (x) { x.closest(".vrow").remove(); syncVars(); } });
 $("varList").addEventListener("input", syncVars);

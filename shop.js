@@ -20,14 +20,16 @@ const byId = id => products.find(p => p.id === id);
 // ---- Render products
 function renderChips() {
   const cats = [ALL, ...new Set(products.map(p => p.category))];
-  $("chips").innerHTML = cats.map(c => `<button class="chip" aria-pressed="${c === cat}" data-c="${esc(c)}">${c === ALL ? t("all") : esc(c)}</button>`).join("");
+  $("chips").innerHTML = `<span class="blbl">${t("typeLbl")}</span>` + cats.map(c => `<button class="chip" aria-pressed="${c === cat}" data-c="${esc(c)}">${c === ALL ? t("all") : esc(c)}</button>`).join("");
 }
 // Mga tatak (brand). Lalabas lang ang hilera kapag may tatak ang mga item.
 function renderBrands() {
-  const list = [...new Set(products.map(p => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  // Mga tatak lang na nasa napiling uri (hal. Battery → mga tatak ng battery)
+  const list = [...new Set(products.filter(p => cat === ALL || p.category === cat).map(p => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   if (brand !== ALL && !list.includes(brand)) brand = ALL;
-  $("brands").classList.toggle("hide", !list.length);
-  $("brands").innerHTML = list.length ? `<span class="blbl">${t("brand")}</span>` + [ALL, ...list].map(c => `<button class="chip sm" aria-pressed="${c === brand}" data-b="${esc(c)}">${c === ALL ? t("allBrands") : esc(c)}</button>`).join("") : "";
+  const show = list.length > 1;
+  $("brands").classList.toggle("hide", !show);
+  $("brands").innerHTML = show ? `<span class="blbl">${t("brand")}</span>` + [ALL, ...list].map(c => `<button class="chip sm" aria-pressed="${c === brand}" data-b="${esc(c)}">${c === ALL ? t("all") : esc(c)}</button>`).join("") : "";
 }
 // Tatak ang pangunahing pangalan; maliit sa ilalim ang modelo kung mayroon
 const titleHtml = (p, tag = "h3") => p.brand ? `<${tag}>${esc(p.brand)}</${tag}>${p.name ? `<span class="model">${esc(p.name)}</span>` : ""}` : `<${tag}>${esc(p.name)}</${tag}>`;
@@ -42,6 +44,16 @@ function stockText(p, mode, flv) {
   if (m === "r" && n <= 5) return `<span class="stock low">${t("left", { n })}</span>`;
   if (m === "b" && n <= 2) return `<span class="stock low">${t("boxesLeft", { n })}</span>`;
   return `<span class="stock">${t("inStock")}</span>`;
+}
+// Sa card: babala lang kapag kaunti o ubos na (hindi na "May stock" palagi)
+const stockWarn = p => { const s = stockText(p); return s.includes("low") ? s : ""; };
+const dot = name => { const c = swatchOf(name); return c ? `<i class="sw" style="background:${c}"></i>` : ""; };
+// Bilang ng flavor o kulay, na may maliliit na bilog kung kulay
+function varPill(p) {
+  const fl = flavorsOf(p); if (!fl.length) return "";
+  if (!isColor(p)) return `<span class="vpill">${t("nFlavors", { n: fl.length })}</span>`;
+  const dots = fl.map(v => swatchOf(v.name)).filter(Boolean).slice(0, 6);
+  return `<span class="vpill">${dots.length ? `<span class="dots">${dots.map(c => `<i class="sw" style="background:${c}"></i>`).join("")}</span>` : ""}${t("nColors", { n: fl.length })}</span>`;
 }
 function priceHtml(p) {
   if (!hasRetail(p)) return `<span class="price">${peso(p.box_price)}<small> ${t("perBox")}</small></span>`;
@@ -60,8 +72,8 @@ function renderGrid() {
       <div class="body">
         <span class="cat">${esc(p.category)}</span>
         ${titleHtml(p)}
-        ${stockText(p)}
-        ${hasFlv(p) ? `<span class="nflv">${t("nFlavors", { n: flavorsOf(p).length })}</span>` : ""}
+        ${varPill(p)}
+        ${stockWarn(p)}
         ${hasRetail(p) && hasBox(p) ? `<span class="boxp">${t("alsoBox", { x: peso(p.box_price) })}</span>` : ""}
         <div class="row">${priceHtml(p)}
           ${!ok ? `<button class="add" disabled>${t("out")}</button>`
@@ -133,7 +145,7 @@ function draw(arg) {
       ${both ? `<b class="lbl">${t("chooseHow")}</b><div class="seg pickm">
         <button type="button" data-mode-pick="r" aria-pressed="${pick === "r"}"><span>${t("buyRetail")}</span><b>${peso(p.price)}</b></button>
         <button type="button" data-mode-pick="b" aria-pressed="${pick === "b"}"><span>${t("buyBox")}</span><b>${peso(p.box_price)}</b></button></div>` : ""}
-      ${fl.length ? `<b class="lbl">${t("chooseFlv")}</b><div class="flvpick">${fl.map(v => `<button type="button" data-flv-pick="${esc(v.name)}" aria-pressed="${v.name === useF}" ${v.stock > 0 ? "" : "disabled"}>${esc(v.name)}${inCart(v.name) ? `<em class="incart">${inCart(v.name)}</em>` : ""}${v.stock > 0 ? "" : `<small>${t("out")}</small>`}</button>`).join("")}</div>` : ""}
+      ${fl.length ? `<b class="lbl">${t(isColor(p) ? "chooseColor" : "chooseFlv")}</b><div class="flvpick">${fl.map(v => `<button type="button" data-flv-pick="${esc(v.name)}" aria-pressed="${v.name === useF}" ${v.stock > 0 ? "" : "disabled"}>${isColor(p) ? dot(v.name) : ""}${esc(v.name)}${inCart(v.name) ? `<em class="incart">${inCart(v.name)}</em>` : ""}${v.stock > 0 ? "" : `<small>${t("out")}</small>`}</button>`).join("")}</div>` : ""}
       <p class="dp">${peso(priceOf(p, pick))}${pick === "b" ? `<small> ${t("perBox")}</small>` : ""}</p>${stockText(p, pick, useF)}
       ${pick === "b" && p.box_flavors.length ? `<div class="boxin"><b>${t("boxContents")}</b><ul>${boxSplit(p.box_flavors).map(([f, c]) => `<li><span>${esc(f)}</span><b>×${c}</b></li>`).join("")}</ul></div>` : ""}
       <p>${esc(p.description || "")}</p>
@@ -219,7 +231,7 @@ document.addEventListener("click", async e => {
   else if (b.dataset.gocart !== undefined) openSheet("cart");
   else if (b.dataset.view) { pick = "r"; pickF = ""; openSheet("detail", b.dataset.view); }
   else if (b.dataset.inc) { const { id, mode, flv } = parseKey(b.dataset.inc); add(id, mode, +b.dataset.n, flv); draw(); }
-  else if (b.dataset.c) { cat = b.dataset.c; renderChips(); renderGrid(); }
+  else if (b.dataset.c) { cat = b.dataset.c; renderChips(); renderBrands(); renderGrid(); }
   else if (b.dataset.b) { brand = b.dataset.b; renderBrands(); renderGrid(); }
   else if (b.id === "openCart" || b.id === "barBtn") openSheet("cart");
   else if (b.id === "closeSheet" || b.id === "shopMore") closeSheet();
